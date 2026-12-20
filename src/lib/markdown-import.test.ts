@@ -23,6 +23,12 @@ describe("validateUploadFile", () => {
       validateUploadFile({ name: "big.txt", size: 1024 * 1024 + 1, type: "text/plain" }).ok
     ).toBe(false);
   });
+
+  it("rejects a markdown file with a mismatched MIME type", () => {
+    expect(
+      validateUploadFile({ name: "notes.md", size: 20, type: "image/png" }).ok
+    ).toBe(false);
+  });
 });
 
 describe("markdownToTipTapJson", () => {

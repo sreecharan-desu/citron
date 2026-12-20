@@ -10,6 +10,7 @@ import {
 } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { loginSchema, registerSchema } from "@/lib/validations";
+import { safeInternalPath } from "@/lib/redirect";
 
 export type AuthActionState = {
   error?: string;
@@ -39,8 +40,7 @@ export async function loginAction(
     name: user.name,
   });
 
-  const next = formData.get("next");
-  redirect(typeof next === "string" && next.startsWith("/") ? next : "/");
+  redirect(safeInternalPath(formData.get("next")));
 }
 
 export async function registerAction(

@@ -164,7 +164,7 @@ export function validateUploadFile(file: { name: string; size: number; type: str
     return { ok: false, error: "Only .txt and .md files are supported." };
   }
   const allowedTypes = ["text/plain", "text/markdown", "application/octet-stream", ""];
-  if (file.type && !allowedTypes.includes(file.type) && !isMd && !isTxt) {
+  if (file.type && !allowedTypes.includes(file.type)) {
     return { ok: false, error: "Invalid file type. Upload .txt or .md only." };
   }
   return { ok: true, kind: isMd ? "markdown" : "text" };

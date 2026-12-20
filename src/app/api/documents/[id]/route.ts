@@ -1,8 +1,36 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
-import { assertDocumentAccess } from "@/lib/documents";
-import { prisma } from "@/lib/db";
+import {
+  DocumentWriteError,
+  getDocumentSnapshot,
+  saveDocumentSnapshot,
+} from "@/lib/document-write";
 import { saveDocumentSchema } from "@/lib/validations";
+
+function jsonError(message: string, status: number, extra?: Record<string, unknown>) {
+  return NextResponse.json({ error: message, ...extra }, { status });
+}
+
+export async function GET(
+  _request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const user = await getSessionUser();
+  if (!user) {
+    return jsonError("Unauthorized", 401);
+  }
+
+  const { id } = await context.params;
+  const snapshot = await getDocumentSnapshot(id, user.id);
+  if (!snapshot) {
+    return jsonError("Not found", 404);
+  }
+
+  return NextResponse.json(
+    { document: snapshot },
+    { headers: { "Cache-Control": "no-store" } }
+  );
+}
 
 export async function PATCH(
   request: Request,
@@ -10,7 +38,7 @@ export async function PATCH(
 ) {
   const user = await getSessionUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return jsonError("Unauthorized", 401);
   }
 
   const { id } = await context.params;
@@ -19,36 +47,41 @@ export async function PATCH(
   try {
     body = (await request.json()) as Record<string, unknown>;
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return jsonError("Invalid JSON", 400);
   }
 
   const parsed = saveDocumentSchema.safeParse({ ...body, documentId: id });
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Invalid payload" },
-      { status: 400 }
-    );
+    return jsonError(parsed.error.issues[0]?.message ?? "Invalid payload", 400);
   }
 
   try {
-    await assertDocumentAccess(id, user.id, "edit");
-  } catch {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const document = await saveDocumentSnapshot({
+      documentId: id,
+      userId: user.id,
+      content: parsed.data.content,
+      title: parsed.data.title,
+      expectedUpdatedAt: parsed.data.expectedUpdatedAt,
+    });
+    return NextResponse.json({ ok: true, document });
+  } catch (error) {
+    if (error instanceof DocumentWriteError) {
+      switch (error.code) {
+        case "NOT_FOUND":
+          return jsonError("Not found", 404);
+        case "FORBIDDEN":
+          return jsonError("Forbidden", 403);
+        case "TOO_LARGE":
+          return jsonError(error.message, 413);
+        case "CONFLICT":
+          return jsonError("Conflict", 409, { document: error.snapshot });
+        default: {
+          const exhaustive: never = error.code;
+          return jsonError(String(exhaustive), 500);
+        }
+      }
+    }
+    console.error("Failed to save document", error);
+    return jsonError("Could not save document", 500);
   }
-
-  const data: { content: object; title?: string; updatedAt: Date } = {
-    content: parsed.data.content,
-    updatedAt: new Date(),
-  };
-  if (parsed.data.title) {
-    data.title = parsed.data.title;
-  }
-
-  const updated = await prisma.document.update({
-    where: { id },
-    data,
-    select: { id: true, updatedAt: true, title: true },
-  });
-
-  return NextResponse.json({ ok: true, document: updated });
 }
