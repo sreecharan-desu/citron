@@ -71,6 +71,7 @@ export default async function DocumentPage({
           documentId={doc.id}
           initialTitle={doc.title}
           initialContent={doc.content as JSONContent}
+          initialUpdatedAt={doc.updatedAt.toISOString()}
           readOnly={readOnly}
         />
       </main>

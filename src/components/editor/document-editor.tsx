@@ -12,33 +12,60 @@ import { cn } from "@/lib/utils";
 import { Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-type SaveStatus = "idle" | "saving" | "saved" | "error";
+type SaveStatus = "idle" | "saving" | "saved" | "error" | "conflict";
+
+type Snapshot = {
+  title: string;
+  content: JSONContent;
+  updatedAt: string;
+};
 
 type Props = {
   documentId: string;
   initialContent: JSONContent;
   initialTitle: string;
+  initialUpdatedAt: string;
   readOnly?: boolean;
   onTitleChange?: (title: string) => void;
 };
+
+const POLL_MS = 2500;
 
 export function DocumentEditor({
   documentId,
   initialContent,
   initialTitle,
+  initialUpdatedAt,
   readOnly = false,
   onTitleChange,
 }: Props) {
   const [title, setTitle] = useState(initialTitle);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
+  const [remoteSnapshot, setRemoteSnapshot] = useState<Snapshot | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSaved = useRef<string>(JSON.stringify(initialContent));
+  const titleRef = useRef(initialTitle);
+  const updatedAtRef = useRef(initialUpdatedAt);
   const pendingPayload = useRef<{ content: JSONContent; title: string } | null>(null);
+  const dirtyRef = useRef(false);
+  const savingRef = useRef(false);
+
+  const applyRemote = useCallback((snapshot: Snapshot) => {
+    updatedAtRef.current = snapshot.updatedAt;
+    titleRef.current = snapshot.title;
+    setTitle(snapshot.title);
+    lastSaved.current = JSON.stringify(snapshot.content);
+    dirtyRef.current = false;
+    pendingPayload.current = null;
+    setRemoteSnapshot(null);
+    setSaveStatus("saved");
+  }, []);
 
   const persist = useCallback(async () => {
-    if (readOnly || !pendingPayload.current) return;
+    if (readOnly || !pendingPayload.current || savingRef.current) return;
     const payload = pendingPayload.current;
     pendingPayload.current = null;
+    savingRef.current = true;
     setSaveStatus("saving");
 
     try {
@@ -48,16 +75,43 @@ export function DocumentEditor({
         body: JSON.stringify({
           content: payload.content,
           title: payload.title,
+          expectedUpdatedAt: updatedAtRef.current,
         }),
       });
+
+      if (res.status === 409) {
+        const body = (await res.json()) as { document?: Snapshot };
+        pendingPayload.current = payload;
+        dirtyRef.current = true;
+        if (body.document) setRemoteSnapshot(body.document);
+        setSaveStatus("conflict");
+        return;
+      }
+
       if (!res.ok) {
         throw new Error(await res.text());
       }
+
+      const body = (await res.json()) as {
+        document?: { title: string; updatedAt: string };
+      };
       lastSaved.current = JSON.stringify(payload.content);
-      setSaveStatus("saved");
+      if (body.document?.updatedAt) {
+        updatedAtRef.current = body.document.updatedAt;
+      }
+      dirtyRef.current = Boolean(pendingPayload.current);
+      setSaveStatus(pendingPayload.current ? "idle" : "saved");
+      if (pendingPayload.current) {
+        saveTimer.current = setTimeout(() => {
+          void persist();
+        }, 1000);
+      }
     } catch {
       pendingPayload.current = payload;
+      dirtyRef.current = true;
       setSaveStatus("error");
+    } finally {
+      savingRef.current = false;
     }
   }, [documentId, readOnly]);
 
@@ -65,6 +119,7 @@ export function DocumentEditor({
     (content: JSONContent, nextTitle: string) => {
       if (readOnly) return;
       pendingPayload.current = { content, title: nextTitle };
+      dirtyRef.current = true;
       if (saveTimer.current) clearTimeout(saveTimer.current);
       saveTimer.current = setTimeout(() => {
         void persist();
@@ -79,6 +134,7 @@ export function DocumentEditor({
     extensions: [
       StarterKit.configure({
         heading: false,
+        underline: false,
       }),
       Heading.configure({ levels: [1, 2, 3] }),
       Underline,
@@ -99,9 +155,13 @@ export function DocumentEditor({
       const json = ed.getJSON();
       if (JSON.stringify(json) === lastSaved.current) return;
       setSaveStatus("idle");
-      scheduleSave(json, title);
+      scheduleSave(json, titleRef.current);
     },
   });
+
+  useEffect(() => {
+    titleRef.current = title;
+  }, [title]);
 
   useEffect(() => {
     return () => {
@@ -109,12 +169,65 @@ export function DocumentEditor({
     };
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    const pull = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const res = await fetch(`/api/documents/${documentId}`, { cache: "no-store" });
+        if (!res.ok || cancelled) return;
+        const body = (await res.json()) as { document?: Snapshot };
+        const snapshot = body.document;
+        if (!snapshot || snapshot.updatedAt === updatedAtRef.current) return;
+
+        const localBusy = dirtyRef.current || savingRef.current || Boolean(pendingPayload.current);
+        if (!readOnly && localBusy) {
+          setRemoteSnapshot(snapshot);
+          setSaveStatus("conflict");
+          return;
+        }
+
+        if (editor) {
+          editor.commands.setContent(snapshot.content, { emitUpdate: false });
+        }
+        applyRemote(snapshot);
+      } catch {
+        // Keep the current editor state if a poll fails.
+      }
+    };
+
+    const timer = window.setInterval(() => {
+      void pull();
+    }, POLL_MS);
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void pull();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [applyRemote, documentId, editor, readOnly]);
+
   const handleTitleBlur = () => {
     const trimmed = title.trim() || "Untitled document";
     setTitle(trimmed);
+    titleRef.current = trimmed;
     onTitleChange?.(trimmed);
     if (readOnly || !editor) return;
     scheduleSave(editor.getJSON(), trimmed);
+  };
+
+  const reloadRemote = () => {
+    if (!remoteSnapshot) return;
+    if (editor) {
+      editor.commands.setContent(remoteSnapshot.content, { emitUpdate: false });
+    }
+    applyRemote(remoteSnapshot);
   };
 
   return (
@@ -132,8 +245,20 @@ export function DocumentEditor({
           )}
           placeholder="Untitled document"
         />
-        <SaveIndicator status={saveStatus} onRetry={() => void persist()} readOnly={readOnly} />
+        <SaveIndicator
+          status={saveStatus}
+          onRetry={() => void persist()}
+          onReload={reloadRemote}
+          readOnly={readOnly}
+        />
       </div>
+
+      {saveStatus === "conflict" ? (
+        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
+          This document changed in another session. Reload to pick up the latest version before
+          saving again.
+        </div>
+      ) : null}
 
       <EditorToolbar editor={editor} disabled={readOnly} />
 
@@ -152,40 +277,49 @@ export function DocumentEditor({
 function SaveIndicator({
   status,
   onRetry,
+  onReload,
   readOnly,
 }: {
   status: SaveStatus;
   onRetry: () => void;
+  onReload: () => void;
   readOnly?: boolean;
 }) {
   if (readOnly) {
-    return <span className="text-xs text-muted-foreground">View only</span>;
+    return <span className="whitespace-nowrap text-xs text-muted-foreground">View only</span>;
   }
 
-  if (status === "saving") {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        Saving…
-      </span>
-    );
-  }
-
-  if (status === "error") {
-    return (
-      <div className="flex items-center gap-2 text-xs text-destructive">
-        Couldn&apos;t save
-        <Button type="button" variant="outline" size="sm" className="h-7 px-2" onClick={onRetry}>
-          <RefreshCw className="h-3 w-3" />
-          Retry
+  switch (status) {
+    case "saving":
+      return (
+        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          Saving…
+        </span>
+      );
+    case "error":
+      return (
+        <div className="flex items-center gap-2 text-xs text-destructive">
+          Couldn&apos;t save
+          <Button type="button" variant="outline" size="sm" className="h-7 px-2" onClick={onRetry}>
+            <RefreshCw className="h-3 w-3" />
+            Retry
+          </Button>
+        </div>
+      );
+    case "conflict":
+      return (
+        <Button type="button" variant="outline" size="sm" className="h-7 px-2" onClick={onReload}>
+          Reload latest
         </Button>
-      </div>
-    );
+      );
+    case "saved":
+      return <span className="text-xs text-muted-foreground">Saved</span>;
+    case "idle":
+      return <span className="text-xs text-muted-foreground">Unsaved changes</span>;
+    default: {
+      const exhaustive: never = status;
+      return exhaustive;
+    }
   }
-
-  if (status === "saved") {
-    return <span className="text-xs text-muted-foreground">Saved</span>;
-  }
-
-  return <span className="text-xs text-muted-foreground">Unsaved changes</span>;
 }

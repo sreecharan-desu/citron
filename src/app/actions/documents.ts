@@ -23,9 +23,7 @@ const EMPTY_DOC = {
 };
 
 export async function createDocumentAction(title?: string) {
-  const user = await requireSessionUser().catch(() => {
-    throw new Error("UNAUTHORIZED");
-  });
+  const user = await requireSessionUser();
 
   const parsedTitle = documentTitleSchema.safeParse({
     title: title?.trim() || "Untitled document",

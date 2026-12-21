@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import { loginSchema, registerSchema, saveDocumentSchema, shareSchema } from "@/lib/validations";
+
+describe("auth schemas", () => {
+  it("requires a valid login email", () => {
+    expect(loginSchema.safeParse({ email: "not-an-email", password: "x" }).success).toBe(false);
+    expect(loginSchema.safeParse({ email: "alice@demo.com", password: "demo1234" }).success).toBe(
+      true
+    );
+  });
+
+  it("requires a stronger register password", () => {
+    expect(
+      registerSchema.safeParse({
+        name: "Alice",
+        email: "alice@demo.com",
+        password: "short",
+      }).success
+    ).toBe(false);
+  });
+});
+
+describe("shareSchema", () => {
+  it("accepts viewer and editor roles only", () => {
+    expect(shareSchema.safeParse({ email: "bob@demo.com", role: "VIEWER" }).success).toBe(true);
+    expect(shareSchema.safeParse({ email: "bob@demo.com", role: "OWNER" }).success).toBe(false);
+  });
+});
+
+describe("saveDocumentSchema", () => {
+  it("requires TipTap document JSON", () => {
+    expect(
+      saveDocumentSchema.safeParse({
+        documentId: "doc_1",
+        content: { type: "paragraph" },
+      }).success
+    ).toBe(false);
+
+    expect(
+      saveDocumentSchema.safeParse({
+        documentId: "doc_1",
+        content: { type: "doc", content: [] },
+        expectedUpdatedAt: "2026-01-01T00:00:00.000Z",
+      }).success
+    ).toBe(true);
+  });
+});

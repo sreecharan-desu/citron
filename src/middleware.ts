@@ -1,39 +1,25 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { jwtVerify } from "jose";
-
-const SESSION_COOKIE = "collab_session";
+import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
 
 const publicPaths = ["/login", "/register"];
-
-function getSecret() {
-  const secret = process.env.AUTH_SECRET;
-  if (!secret) return null;
-  return new TextEncoder().encode(secret);
-}
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  if (
-    pathname.startsWith("/_next") ||
-    pathname.startsWith("/api/auth") ||
-    pathname.includes(".")
-  ) {
+  if (pathname.startsWith("/_next") || pathname === "/favicon.ico") {
     return NextResponse.next();
   }
 
   const isPublic = publicPaths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   const token = request.cookies.get(SESSION_COOKIE)?.value;
-  const secret = getSecret();
+  const session = token ? await verifySessionToken(token) : null;
+  const isAuthenticated = Boolean(session);
 
-  let isAuthenticated = false;
-  if (token && secret) {
-    try {
-      await jwtVerify(token, secret);
-      isAuthenticated = true;
-    } catch {
-      isAuthenticated = false;
+  if (pathname.startsWith("/api/")) {
+    if (!isAuthenticated) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    return NextResponse.next();
   }
 
   if (!isAuthenticated && !isPublic) {

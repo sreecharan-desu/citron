@@ -206,7 +206,7 @@ function DocumentList({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="opacity-0 transition-opacity group-hover:opacity-100"
+                  className="opacity-100 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100"
                   disabled={pending}
                   aria-label={`Delete ${doc.title}`}
                   onClick={() => onDelete(doc.id)}

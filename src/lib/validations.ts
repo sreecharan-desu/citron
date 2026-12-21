@@ -23,5 +23,8 @@ export const shareSchema = z.object({
 export const saveDocumentSchema = z.object({
   documentId: z.string().min(1),
   title: z.string().min(1).max(200).optional(),
-  content: z.record(z.string(), z.unknown()),
+  content: z
+    .record(z.string(), z.unknown())
+    .refine((value) => value.type === "doc", "Document content must be a TipTap document"),
+  expectedUpdatedAt: z.string().min(1).optional(),
 });

@@ -2,20 +2,21 @@
 
 ## Overview
 
-Collab Docs is a single Next.js application. The browser talks to React Server Components and Server Actions for mutations; the editor autosaves through a small JSON API route. All authorization happens on the server against Postgres via Prisma.
+Collab Docs is a single Next.js application. The browser talks to React Server Components and Server Actions for mutations. The editor autosaves through a JSON API and polls the same resource for remote updates. Authorization runs on the server against Postgres via Prisma.
 
 ```
 Browser
   ├─ Dashboard / auth pages (RSC + Server Actions)
   ├─ Document page (RSC shell + client TipTap editor)
-  └─ PATCH /api/documents/:id  (debounced autosave)
+  ├─ PATCH /api/documents/:id   debounced autosave
+  └─ GET  /api/documents/:id    snapshot poll for collaborators
 
-Middleware (edge)
-  └─ Session cookie verification → redirect unauthenticated users
+Middleware
+  └─ Session cookie verification; API calls get 401 instead of a login redirect
 
 Postgres
   ├─ User
-  ├─ Document (TipTap JSON in `content`)
+  ├─ Document (TipTap JSON in `content`, `updatedAt` for conflict checks)
   └─ DocumentShare (viewer | editor)
 ```
 
@@ -23,12 +24,13 @@ Postgres
 
 | Path | Role |
 | --- | --- |
-| `src/app/` | App Router pages, server actions, API route |
-| `src/components/` | Dashboard, editor, auth UI, shadcn-style primitives |
-| `src/lib/permissions.ts` | Pure permission helpers (unit tested) |
+| `src/app/` | App Router pages, server actions, document API |
+| `src/components/` | Dashboard, editor, auth UI, shared primitives |
+| `src/lib/permissions.ts` | Pure permission helpers |
 | `src/lib/documents.ts` | Document fetch + list queries with access checks |
+| `src/lib/document-write.ts` | Persist snapshots, size limits, stale-write conflicts |
 | `src/lib/markdown-import.ts` | `.md` → TipTap JSON, upload validation |
-| `src/lib/auth.ts` | bcrypt + JWT session cookie (`jose`) |
+| `src/lib/auth.ts` / `src/lib/session.ts` | bcrypt passwords and JWT session cookies |
 | `prisma/` | Schema, migrations, seed |
 
 ## Data model
@@ -37,7 +39,7 @@ Postgres
 - **Document** — title, TipTap JSON `content`, `ownerId`, timestamps.
 - **DocumentShare** — `(documentId, userId)` unique, role `VIEWER` | `EDITOR`.
 
-Shares reference existing users by email at invite time (no magic-link invites in this scope).
+Shares look up an existing user by email. There is no outbound invite email.
 
 ## Permission model
 
@@ -47,37 +49,40 @@ Access is derived per request:
 2. Else if a share row exists → **editor** or **viewer**
 3. Else → **none**
 
-Capabilities:
-
 | Action | Owner | Editor | Viewer |
 | --- | --- | --- | --- |
-| Read | ✓ | ✓ | ✓ |
+| Read / poll snapshot | ✓ | ✓ | ✓ |
 | Edit content / title | ✓ | ✓ | |
-| Rename (via title field) | ✓ | ✓ | |
 | Share / revoke | ✓ | | |
 | Delete | ✓ | | |
 
-Helpers live in `src/lib/permissions.ts`. Server actions and the autosave API call `assertDocumentAccess` before writing.
+Helpers live in `src/lib/permissions.ts`. Server actions and the document API call `assertDocumentAccess` before writing.
+
+## Sync and persistence
+
+1. The editor debounces local changes and sends `PATCH` with content, title, and the last known `updatedAt`.
+2. The API authorizes the writer, rejects oversized payloads, and compares `updatedAt` when the client sends one.
+3. A matching timestamp writes TipTap JSON to Postgres and returns the new `updatedAt`.
+4. A stale timestamp returns `409` with the current snapshot so the client can reload instead of clobbering the other write.
+5. Open editors poll `GET` every few seconds. Clean sessions apply the remote snapshot; dirty sessions surface a conflict.
+
+This is last-write-aware collaboration, not a CRDT. Two people can share a document and see updates without a refresh, and concurrent saves fail closed rather than silently overwriting.
 
 ## Key decisions
 
-**Signed cookie sessions instead of NextAuth** — fewer moving parts for a credentials-only demo; middleware validates the same JWT the server uses.
+**Signed cookie sessions** — credentials-only auth with `jose` JWTs. Middleware and server helpers verify the same token.
 
-**TipTap JSON in Postgres** — simple persistence, easy autosave, no CRDT/websocket layer in a 4–6 hour scope.
+**TipTap JSON in Postgres** — one document row is the source of truth. Autosave stays a small authenticated PATCH.
 
-**Server Actions for CRUD + REST PATCH for autosave** — actions fit form flows (login, share, upload); PATCH keeps the editor decoupled and debounced on the client.
+**Polling instead of sockets** — works on serverless hosts without a separate realtime service. Latency is a couple of seconds, which is enough for this product shape.
 
-**Share by registered email** — avoids building invite tokens and email delivery; error message tells the owner to ask the colleague to register first.
+**Share by registered email** — avoids invite tokens and mail delivery. The owner is told if the colleague still needs an account.
 
-**Markdown import via `marked` lexer** — converts common blocks (headings, lists, emphasis) to TipTap JSON; not a full GFM parity layer.
+**Markdown import via `marked`** — converts common blocks (headings, lists, emphasis) to TipTap JSON.
 
-## Tradeoffs
+## Limits
 
-- **No real-time co-editing** — last write wins on autosave; no presence cursors.
-- **No email notifications** — sharing is immediate in DB only.
-- **Single-tenant style auth** — no orgs/teams.
-- **Middleware JWT verify on edge** — duplicate verify vs server; acceptable for small app.
-
-## Deprioritized (see SUBMISSION.md)
-
-Operational transforms, version history, comments, public links, OAuth providers, full-text search, and mobile-native apps were out of scope for the time box.
+- No character-level CRDT or presence cursors
+- No document version history
+- No public links or OAuth providers
+- Polling interval is a few seconds, not keystroke-level sync
