@@ -12,6 +12,11 @@ describe("safeInternalPath", () => {
     expect(safeInternalPath("/\\evil")).toBe("/");
   });
 
+  it("rejects paths with control characters that browsers strip", () => {
+    expect(safeInternalPath("/\t/evil.example")).toBe("/");
+    expect(safeInternalPath("/\n/evil.example")).toBe("/");
+  });
+
   it("falls back for empty or non-string values", () => {
     expect(safeInternalPath("")).toBe("/");
     expect(safeInternalPath(null)).toBe("/");
