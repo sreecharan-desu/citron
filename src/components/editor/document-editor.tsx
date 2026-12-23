@@ -61,7 +61,7 @@ export function DocumentEditor({
     setSaveStatus("saved");
   }, []);
 
-  const persist = useCallback(async () => {
+  const persist = useCallback(async (flush = false) => {
     if (readOnly || !pendingPayload.current || savingRef.current) return;
     const payload = pendingPayload.current;
     pendingPayload.current = null;
@@ -69,19 +69,23 @@ export function DocumentEditor({
     setSaveStatus("saving");
 
     try {
+      const requestBody = JSON.stringify({
+        content: payload.content,
+        title: payload.title,
+        expectedUpdatedAt: updatedAtRef.current,
+      });
       const res = await fetch(`/api/documents/${documentId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          content: payload.content,
-          title: payload.title,
-          expectedUpdatedAt: updatedAtRef.current,
-        }),
+        body: requestBody,
+        // keepalive lets a flush on page close finish; browsers cap it at 64 KB.
+        keepalive: flush && requestBody.length < 60_000,
       });
 
       if (res.status === 409) {
         const body = (await res.json()) as { document?: Snapshot };
-        pendingPayload.current = payload;
+        // Keep anything typed while this request was in flight.
+        pendingPayload.current = pendingPayload.current ?? payload;
         dirtyRef.current = true;
         if (body.document) setRemoteSnapshot(body.document);
         setSaveStatus("conflict");
@@ -107,7 +111,8 @@ export function DocumentEditor({
         }, 1000);
       }
     } catch {
-      pendingPayload.current = payload;
+      // Keep anything typed while this request was in flight.
+      pendingPayload.current = pendingPayload.current ?? payload;
       dirtyRef.current = true;
       setSaveStatus("error");
     } finally {
@@ -164,10 +169,22 @@ export function DocumentEditor({
   }, [title]);
 
   useEffect(() => {
-    return () => {
+    const flush = () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
+      void persist(true);
     };
-  }, []);
+    const warn = (event: BeforeUnloadEvent) => {
+      if (dirtyRef.current || savingRef.current) event.preventDefault();
+    };
+    window.addEventListener("pagehide", flush);
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("beforeunload", warn);
+      // Navigating inside the app unmounts the editor: save what is pending.
+      flush();
+    };
+  }, [persist]);
 
   useEffect(() => {
     let cancelled = false;
@@ -235,7 +252,14 @@ export function DocumentEditor({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <input
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            const next = e.target.value.trim();
+            if (next && !readOnly && editor) {
+              titleRef.current = next;
+              scheduleSave(editor.getJSON(), next);
+            }
+          }}
           onBlur={handleTitleBlur}
           readOnly={readOnly}
           aria-label="Document title"
