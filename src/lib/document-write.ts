@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import {
   assertDocumentAccess,
@@ -75,7 +76,7 @@ export async function saveDocumentSnapshot(input: {
   }
 
   const encoded = JSON.stringify(input.content);
-  if (encoded.length > MAX_DOCUMENT_JSON_BYTES) {
+  if (Buffer.byteLength(encoded, "utf8") > MAX_DOCUMENT_JSON_BYTES) {
     throw new DocumentWriteError("TOO_LARGE", "Document is too large to save.");
   }
 
@@ -97,11 +98,32 @@ export async function saveDocumentSnapshot(input: {
     data.title = input.title;
   }
 
-  const updated = await prisma.document.update({
-    where: { id: input.documentId },
-    data,
-    select: { id: true, title: true, updatedAt: true },
-  });
+  // When the caller sent a version, the write only lands if the row still has
+  // that version, so two overlapping saves cannot both succeed.
+  let updated: { id: string; title: string; updatedAt: Date };
+  try {
+    updated = await prisma.document.update({
+      where: input.expectedUpdatedAt
+        ? { id: input.documentId, updatedAt: doc.updatedAt }
+        : { id: input.documentId },
+      data,
+      select: { id: true, title: true, updatedAt: true },
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2025"
+    ) {
+      const latest = await getDocumentForUser(input.documentId, input.userId);
+      if (!latest) throw new DocumentWriteError("NOT_FOUND");
+      throw new DocumentWriteError(
+        "CONFLICT",
+        "Document was updated elsewhere.",
+        toSnapshot(latest)
+      );
+    }
+    throw error;
+  }
 
   return {
     id: updated.id,

@@ -45,3 +45,28 @@ describe("saveDocumentSchema", () => {
     ).toBe(true);
   });
 });
+
+describe("validation hardening", () => {
+  it("rejects an expectedUpdatedAt that is not a date", () => {
+    const r = saveDocumentSchema.safeParse({
+      documentId: "d",
+      content: { type: "doc" },
+      expectedUpdatedAt: "not-a-date",
+    });
+    expect(r.success).toBe(false);
+  });
+
+  it("rejects a whitespace-only title and trims valid ones", () => {
+    expect(
+      saveDocumentSchema.safeParse({ documentId: "d", content: { type: "doc" }, title: "   " }).success
+    ).toBe(false);
+    const ok = saveDocumentSchema.parse({ documentId: "d", content: { type: "doc" }, title: " Hi " });
+    expect(ok.title).toBe("Hi");
+  });
+
+  it("rejects passwords longer than bcrypt's 72 bytes", () => {
+    const base = { name: "Ada", email: "a@b.co" };
+    expect(registerSchema.safeParse({ ...base, password: "a".repeat(73) }).success).toBe(false);
+    expect(registerSchema.safeParse({ ...base, password: "a".repeat(72) }).success).toBe(true);
+  });
+});

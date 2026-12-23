@@ -8,6 +8,7 @@ import {
   verifyPassword,
   hashPassword,
 } from "@/lib/auth";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { loginSchema, registerSchema } from "@/lib/validations";
 import { safeInternalPath } from "@/lib/redirect";
@@ -63,13 +64,21 @@ export async function registerAction(
     return { error: "An account with this email already exists" };
   }
 
-  const user = await prisma.user.create({
-    data: {
-      email,
-      name: parsed.data.name.trim(),
-      passwordHash: await hashPassword(parsed.data.password),
-    },
-  });
+  let user;
+  try {
+    user = await prisma.user.create({
+      data: {
+        email,
+        name: parsed.data.name,
+        passwordHash: await hashPassword(parsed.data.password),
+      },
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return { error: "An account with this email already exists" };
+    }
+    throw error;
+  }
 
   await createSession({
     id: user.id,
