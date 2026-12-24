@@ -6,6 +6,7 @@ import {
   type DocumentWithAccess,
 } from "@/lib/documents";
 import type { DocumentAccessRole } from "@/lib/permissions";
+import { validateTipTapDocument } from "@/lib/tiptap-document";
 
 export const MAX_DOCUMENT_JSON_BYTES = 1_000_000;
 
@@ -18,7 +19,7 @@ export type DocumentSnapshot = {
 };
 
 export class DocumentWriteError extends Error {
-  readonly code: "NOT_FOUND" | "FORBIDDEN" | "CONFLICT" | "TOO_LARGE";
+  readonly code: "NOT_FOUND" | "FORBIDDEN" | "CONFLICT" | "TOO_LARGE" | "INVALID";
   readonly snapshot?: DocumentSnapshot;
 
   constructor(
@@ -75,20 +76,38 @@ export async function saveDocumentSnapshot(input: {
     throw error;
   }
 
-  const encoded = JSON.stringify(input.content);
+  const validation = validateTipTapDocument(input.content);
+  if (!validation.ok) {
+    throw new DocumentWriteError("INVALID", validation.error);
+  }
+
+  let encoded: string;
+  try {
+    encoded = JSON.stringify(input.content);
+  } catch {
+    throw new DocumentWriteError("INVALID", "Document JSON could not be serialized.");
+  }
   if (Buffer.byteLength(encoded, "utf8") > MAX_DOCUMENT_JSON_BYTES) {
     throw new DocumentWriteError("TOO_LARGE", "Document is too large to save.");
   }
 
-  if (input.expectedUpdatedAt) {
-    const expected = Date.parse(input.expectedUpdatedAt);
-    if (!Number.isNaN(expected) && doc.updatedAt.getTime() !== expected) {
-      throw new DocumentWriteError(
-        "CONFLICT",
-        "Document was updated elsewhere.",
-        toSnapshot(doc)
-      );
-    }
+  // Content updates must include the last known version. A missing or stale
+  // timestamp is a conflict so two writers cannot silently clobber each other.
+  if (!input.expectedUpdatedAt) {
+    throw new DocumentWriteError(
+      "CONFLICT",
+      "expectedUpdatedAt is required to save document content.",
+      toSnapshot(doc)
+    );
+  }
+
+  const expected = Date.parse(input.expectedUpdatedAt);
+  if (Number.isNaN(expected) || doc.updatedAt.getTime() !== expected) {
+    throw new DocumentWriteError(
+      "CONFLICT",
+      "Document was updated elsewhere.",
+      toSnapshot(doc)
+    );
   }
 
   const data: { content: object; title?: string } = {
@@ -103,9 +122,7 @@ export async function saveDocumentSnapshot(input: {
   let updated: { id: string; title: string; updatedAt: Date };
   try {
     updated = await prisma.document.update({
-      where: input.expectedUpdatedAt
-        ? { id: input.documentId, updatedAt: doc.updatedAt }
-        : { id: input.documentId },
+      where: { id: input.documentId, updatedAt: doc.updatedAt },
       data,
       select: { id: true, title: true, updatedAt: true },
     });

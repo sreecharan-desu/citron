@@ -48,6 +48,25 @@ describe("markdownToTipTapJson", () => {
     const list = doc.content.find((n) => n.type === "bulletList");
     expect(list).toBeTruthy();
   });
+
+  it("preserves nested list items", () => {
+    type Node = { type: string; text?: string; content?: Node[] };
+    const doc = markdownToTipTapJson("- one\n  - nested\n    - deeper\n- two") as {
+      content: Node[];
+    };
+
+    const list = doc.content.find((n) => n.type === "bulletList");
+    expect(list?.content).toHaveLength(2);
+
+    const firstItem = list?.content?.[0];
+    const nested = firstItem?.content?.find((n) => n.type === "bulletList");
+    expect(nested).toBeTruthy();
+    expect(JSON.stringify(nested)).toContain("nested");
+
+    const deeper = nested?.content?.[0]?.content?.find((n) => n.type === "bulletList");
+    expect(JSON.stringify(deeper)).toContain("deeper");
+    expect(JSON.stringify(list)).toContain("two");
+  });
 });
 
 describe("plainTextToTipTapJson", () => {

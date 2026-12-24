@@ -73,6 +73,8 @@ export async function PATCH(
           return jsonError("Forbidden", 403);
         case "TOO_LARGE":
           return jsonError(error.message, 413);
+        case "INVALID":
+          return jsonError(error.message, 400);
         case "CONFLICT":
           return jsonError("Conflict", 409, { document: error.snapshot });
         default: {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { validateTipTapDocument } from "@/lib/tiptap-document";
 
 export const loginSchema = z.object({
   email: z.string().email("Enter a valid email"),
@@ -31,7 +32,12 @@ export const saveDocumentSchema = z.object({
   title: z.string().trim().min(1).max(200).optional(),
   content: z
     .record(z.string(), z.unknown())
-    .refine((value) => value.type === "doc", "Document content must be a TipTap document"),
+    .superRefine((value, ctx) => {
+      const result = validateTipTapDocument(value);
+      if (!result.ok) {
+        ctx.addIssue({ code: "custom", message: result.error });
+      }
+    }),
   expectedUpdatedAt: z
     .string()
     .refine((value) => !Number.isNaN(Date.parse(value)), "expectedUpdatedAt must be a valid date")

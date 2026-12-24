@@ -44,6 +44,26 @@ describe("saveDocumentSchema", () => {
       }).success
     ).toBe(true);
   });
+
+  it("rejects unknown child nodes and deeply nested documents", () => {
+    expect(
+      saveDocumentSchema.safeParse({
+        documentId: "doc_1",
+        content: { type: "doc", content: [{ type: "unknownWidget" }] },
+      }).success
+    ).toBe(false);
+
+    let nested: Record<string, unknown> = { type: "paragraph" };
+    for (let i = 0; i < 40; i += 1) {
+      nested = { type: "blockquote", content: [nested] };
+    }
+    expect(
+      saveDocumentSchema.safeParse({
+        documentId: "doc_1",
+        content: { type: "doc", content: [nested] },
+      }).success
+    ).toBe(false);
+  });
 });
 
 describe("validation hardening", () => {
