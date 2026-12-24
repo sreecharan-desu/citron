@@ -71,6 +71,40 @@ function inlineFromTokens(tokens: Token[]): TipTapNode[] {
   return nodes;
 }
 
+function listItemContent(item: Tokens.ListItem): TipTapNode[] {
+  const nodes: TipTapNode[] = [];
+
+  for (const token of item.tokens ?? []) {
+    if (token.type === "text") {
+      const inline = inlineFromTokens(
+        token.tokens ?? [{ type: "text", text: token.text, raw: token.text }]
+      );
+      nodes.push(paragraph(inline));
+      continue;
+    }
+    if (token.type === "paragraph") {
+      nodes.push(paragraph(inlineFromTokens(token.tokens ?? [])));
+      continue;
+    }
+
+    const converted = blockFromToken(token);
+    if (!converted) continue;
+    if (Array.isArray(converted)) nodes.push(...converted);
+    else nodes.push(converted);
+  }
+
+  if (!nodes.length) {
+    nodes.push(paragraph(item.text ? [textNode(item.text)] : []));
+  }
+
+  // TipTap list items expect a leading paragraph before nested blocks.
+  if (nodes[0]?.type !== "paragraph") {
+    nodes.unshift(paragraph([]));
+  }
+
+  return nodes;
+}
+
 function blockFromToken(token: Token): TipTapNode | TipTapNode[] | null {
   switch (token.type) {
     case "heading": {
@@ -88,9 +122,13 @@ function blockFromToken(token: Token): TipTapNode | TipTapNode[] | null {
       const listType = token.ordered ? "orderedList" : "bulletList";
       const items = token.items.map((item: Tokens.ListItem) => ({
         type: "listItem",
-        content: [paragraph(inlineFromTokens(item.tokens ?? []))],
+        content: listItemContent(item),
       }));
-      return { type: listType, content: items };
+      const listNode: TipTapNode = { type: listType, content: items };
+      if (token.ordered && typeof token.start === "number") {
+        listNode.attrs = { start: token.start };
+      }
+      return listNode;
     }
     case "blockquote": {
       const inner = (token.tokens ?? [])

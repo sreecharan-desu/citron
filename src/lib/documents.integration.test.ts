@@ -91,10 +91,14 @@ describe.skipIf(!hasDatabase)("document persistence and collaboration", () => {
   });
 
   it("persists editor saves and rejects viewer writes", async () => {
+    const current = await getDocumentSnapshot(documentId, editorId);
+    expect(current).toBeTruthy();
+
     const saved = await saveDocumentSnapshot({
       documentId,
       userId: editorId,
       title: "Edited together",
+      expectedUpdatedAt: current!.updatedAt,
       content: {
         type: "doc",
         content: [{ type: "paragraph", content: [{ type: "text", text: "hello" }] }],
@@ -111,9 +115,23 @@ describe.skipIf(!hasDatabase)("document persistence and collaboration", () => {
       saveDocumentSnapshot({
         documentId,
         userId: viewerId,
+        expectedUpdatedAt: saved.updatedAt,
         content: { type: "doc", content: [] },
       })
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("rejects content saves that omit expectedUpdatedAt", async () => {
+    await expect(
+      saveDocumentSnapshot({
+        documentId,
+        userId: ownerId,
+        content: {
+          type: "doc",
+          content: [{ type: "paragraph", content: [{ type: "text", text: "no version" }] }],
+        },
+      })
+    ).rejects.toMatchObject({ code: "CONFLICT" });
   });
 
   it("detects stale writes so concurrent editors do not silently overwrite", async () => {
@@ -152,5 +170,23 @@ describe.skipIf(!hasDatabase)("document persistence and collaboration", () => {
     await expect(assertDocumentAccess(documentId, ownerId, "share")).resolves.toMatchObject({
       id: documentId,
     });
+  });
+
+  it("lets owners and editors rename without a content save version", async () => {
+    await expect(assertDocumentAccess(documentId, ownerId, "rename")).resolves.toMatchObject({
+      id: documentId,
+    });
+    await expect(assertDocumentAccess(documentId, editorId, "rename")).resolves.toMatchObject({
+      id: documentId,
+    });
+    await expect(assertDocumentAccess(documentId, viewerId, "rename")).rejects.toThrow("FORBIDDEN");
+    await expect(assertDocumentAccess(documentId, strangerId, "rename")).rejects.toThrow("NOT_FOUND");
+
+    await prisma.document.update({
+      where: { id: documentId },
+      data: { title: "Renamed by owner" },
+    });
+    const renamed = await getDocumentSnapshot(documentId, ownerId);
+    expect(renamed?.title).toBe("Renamed by owner");
   });
 });
