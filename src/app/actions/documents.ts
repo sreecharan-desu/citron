@@ -46,7 +46,18 @@ export async function createDocumentAction(title?: string) {
 
 export async function renameDocumentAction(documentId: string, title: string) {
   const user = await requireSessionUser();
-  await assertDocumentAccess(documentId, user.id, "rename");
+
+  try {
+    await assertDocumentAccess(documentId, user.id, "rename");
+  } catch (error) {
+    if (error instanceof Error && error.message === "FORBIDDEN") {
+      return { error: "Forbidden" };
+    }
+    if (error instanceof Error && error.message === "NOT_FOUND") {
+      return { error: "Document not found" };
+    }
+    throw error;
+  }
 
   const parsed = documentTitleSchema.safeParse({ title: title.trim() });
   if (!parsed.success) {
