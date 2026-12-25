@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isRuntimeConfigured } from "@/lib/env";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
 
 const publicPaths = ["/login", "/register"];
@@ -6,7 +7,21 @@ const publicPaths = ["/login", "/register"];
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  if (pathname.startsWith("/_next") || pathname === "/favicon.ico") {
+  if (
+    pathname.startsWith("/_next") ||
+    pathname === "/favicon.ico" ||
+    pathname === "/icon"
+  ) {
+    return NextResponse.next();
+  }
+
+  if (!isRuntimeConfigured()) {
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json(
+        { error: "This deployment is missing DATABASE_URL or AUTH_SECRET." },
+        { status: 503 },
+      );
+    }
     return NextResponse.next();
   }
 
