@@ -1,5 +1,7 @@
 # Collab Docs
 
+This is a college project: a shared document editor.
+
 [![CI](https://github.com/sreecharan-desu/citron/actions/workflows/ci.yml/badge.svg)](https://github.com/sreecharan-desu/citron/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
