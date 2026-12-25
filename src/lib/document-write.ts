@@ -19,13 +19,18 @@ export type DocumentSnapshot = {
 };
 
 export class DocumentWriteError extends Error {
-  readonly code: "NOT_FOUND" | "FORBIDDEN" | "CONFLICT" | "TOO_LARGE" | "INVALID";
+  readonly code:
+    | "NOT_FOUND"
+    | "FORBIDDEN"
+    | "CONFLICT"
+    | "TOO_LARGE"
+    | "INVALID";
   readonly snapshot?: DocumentSnapshot;
 
   constructor(
     code: DocumentWriteError["code"],
     message?: string,
-    snapshot?: DocumentSnapshot
+    snapshot?: DocumentSnapshot,
   ) {
     super(message ?? code);
     this.name = "DocumentWriteError";
@@ -53,7 +58,7 @@ function accessErrorCode(error: unknown): "NOT_FOUND" | "FORBIDDEN" | null {
 
 export async function getDocumentSnapshot(
   documentId: string,
-  userId: string
+  userId: string,
 ): Promise<DocumentSnapshot | null> {
   const doc = await getDocumentForUser(documentId, userId);
   if (!doc) return null;
@@ -85,7 +90,10 @@ export async function saveDocumentSnapshot(input: {
   try {
     encoded = JSON.stringify(input.content);
   } catch {
-    throw new DocumentWriteError("INVALID", "Document JSON could not be serialized.");
+    throw new DocumentWriteError(
+      "INVALID",
+      "Document JSON could not be serialized.",
+    );
   }
   if (Buffer.byteLength(encoded, "utf8") > MAX_DOCUMENT_JSON_BYTES) {
     throw new DocumentWriteError("TOO_LARGE", "Document is too large to save.");
@@ -97,7 +105,7 @@ export async function saveDocumentSnapshot(input: {
     throw new DocumentWriteError(
       "CONFLICT",
       "expectedUpdatedAt is required to save document content.",
-      toSnapshot(doc)
+      toSnapshot(doc),
     );
   }
 
@@ -106,7 +114,7 @@ export async function saveDocumentSnapshot(input: {
     throw new DocumentWriteError(
       "CONFLICT",
       "Document was updated elsewhere.",
-      toSnapshot(doc)
+      toSnapshot(doc),
     );
   }
 
@@ -136,7 +144,7 @@ export async function saveDocumentSnapshot(input: {
       throw new DocumentWriteError(
         "CONFLICT",
         "Document was updated elsewhere.",
-        toSnapshot(latest)
+        toSnapshot(latest),
       );
     }
     throw error;

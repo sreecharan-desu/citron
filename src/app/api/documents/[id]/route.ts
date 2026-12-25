@@ -7,13 +7,17 @@ import {
 } from "@/lib/document-write";
 import { saveDocumentSchema } from "@/lib/validations";
 
-function jsonError(message: string, status: number, extra?: Record<string, unknown>) {
+function jsonError(
+  message: string,
+  status: number,
+  extra?: Record<string, unknown>,
+) {
   return NextResponse.json({ error: message, ...extra }, { status });
 }
 
 export async function GET(
   _request: Request,
-  context: { params: Promise<{ id: string }> }
+  context: { params: Promise<{ id: string }> },
 ) {
   const user = await getSessionUser();
   if (!user) {
@@ -28,13 +32,13 @@ export async function GET(
 
   return NextResponse.json(
     { document: snapshot },
-    { headers: { "Cache-Control": "no-store" } }
+    { headers: { "Cache-Control": "no-store" } },
   );
 }
 
 export async function PATCH(
   request: Request,
-  context: { params: Promise<{ id: string }> }
+  context: { params: Promise<{ id: string }> },
 ) {
   const user = await getSessionUser();
   if (!user) {

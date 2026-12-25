@@ -8,34 +8,48 @@ import {
 describe("validateUploadFile", () => {
   it("accepts txt and md under size limit", () => {
     expect(
-      validateUploadFile({ name: "notes.txt", size: 100, type: "text/plain" })
+      validateUploadFile({ name: "notes.txt", size: 100, type: "text/plain" }),
     ).toEqual({ ok: true, kind: "text" });
     expect(
-      validateUploadFile({ name: "readme.md", size: 100, type: "text/markdown" })
+      validateUploadFile({
+        name: "readme.md",
+        size: 100,
+        type: "text/markdown",
+      }),
     ).toEqual({ ok: true, kind: "markdown" });
   });
 
   it("rejects unsupported extensions and large files", () => {
     expect(
-      validateUploadFile({ name: "photo.png", size: 10, type: "image/png" }).ok
+      validateUploadFile({ name: "photo.png", size: 10, type: "image/png" }).ok,
     ).toBe(false);
     expect(
-      validateUploadFile({ name: "big.txt", size: 1024 * 1024 + 1, type: "text/plain" }).ok
+      validateUploadFile({
+        name: "big.txt",
+        size: 1024 * 1024 + 1,
+        type: "text/plain",
+      }).ok,
     ).toBe(false);
   });
 
   it("rejects a markdown file with a mismatched MIME type", () => {
     expect(
-      validateUploadFile({ name: "notes.md", size: 20, type: "image/png" }).ok
+      validateUploadFile({ name: "notes.md", size: 20, type: "image/png" }).ok,
     ).toBe(false);
   });
 });
 
 describe("markdownToTipTapJson", () => {
   it("converts headings, emphasis, and lists", () => {
-    const doc = markdownToTipTapJson("# Title\n\nHello **world**\n\n- one\n- two") as {
+    const doc = markdownToTipTapJson(
+      "# Title\n\nHello **world**\n\n- one\n- two",
+    ) as {
       type: string;
-      content: Array<{ type: string; attrs?: { level?: number }; content?: unknown[] }>;
+      content: Array<{
+        type: string;
+        attrs?: { level?: number };
+        content?: unknown[];
+      }>;
     };
 
     expect(doc.type).toBe("doc");
@@ -51,7 +65,9 @@ describe("markdownToTipTapJson", () => {
 
   it("preserves nested list items", () => {
     type Node = { type: string; text?: string; content?: Node[] };
-    const doc = markdownToTipTapJson("- one\n  - nested\n    - deeper\n- two") as {
+    const doc = markdownToTipTapJson(
+      "- one\n  - nested\n    - deeper\n- two",
+    ) as {
       content: Node[];
     };
 
@@ -63,7 +79,9 @@ describe("markdownToTipTapJson", () => {
     expect(nested).toBeTruthy();
     expect(JSON.stringify(nested)).toContain("nested");
 
-    const deeper = nested?.content?.[0]?.content?.find((n) => n.type === "bulletList");
+    const deeper = nested?.content?.[0]?.content?.find(
+      (n) => n.type === "bulletList",
+    );
     expect(JSON.stringify(deeper)).toContain("deeper");
     expect(JSON.stringify(list)).toContain("two");
   });

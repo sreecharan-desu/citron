@@ -86,7 +86,7 @@ export async function deleteDocumentAction(documentId: string) {
 export async function shareDocumentAction(
   documentId: string,
   email: string,
-  role: "VIEWER" | "EDITOR"
+  role: "VIEWER" | "EDITOR",
 ) {
   const user = await requireSessionUser();
   await assertDocumentAccess(documentId, user.id, "share");
@@ -101,9 +101,13 @@ export async function shareDocumentAction(
     return { error: "You cannot share a document with yourself" };
   }
 
-  const targetUser = await prisma.user.findUnique({ where: { email: targetEmail } });
+  const targetUser = await prisma.user.findUnique({
+    where: { email: targetEmail },
+  });
   if (!targetUser) {
-    return { error: "No user found with that email. They need an account first." };
+    return {
+      error: "No user found with that email. They need an account first.",
+    };
   }
 
   const doc = await prisma.document.findUnique({ where: { id: documentId } });
@@ -132,7 +136,9 @@ export async function revokeShareAction(documentId: string, shareId: string) {
   const user = await requireSessionUser();
   await assertDocumentAccess(documentId, user.id, "share");
 
-  const share = await prisma.documentShare.findUnique({ where: { id: shareId } });
+  const share = await prisma.documentShare.findUnique({
+    where: { id: shareId },
+  });
   if (!share || share.documentId !== documentId) {
     return { error: "Share not found" };
   }
@@ -160,9 +166,12 @@ export async function uploadDocumentAction(formData: FormData) {
   }
 
   const text = await file.text();
-  const baseName = file.name.replace(/\.(txt|md|markdown)$/i, "") || "Imported document";
+  const baseName =
+    file.name.replace(/\.(txt|md|markdown)$/i, "") || "Imported document";
   const content =
-    validation.kind === "markdown" ? markdownToTipTapJson(text) : plainTextToTipTapJson(text);
+    validation.kind === "markdown"
+      ? markdownToTipTapJson(text)
+      : plainTextToTipTapJson(text);
 
   const doc = await prisma.document.create({
     data: {

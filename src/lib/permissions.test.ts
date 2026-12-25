@@ -11,28 +11,40 @@ import {
 describe("resolveDocumentAccess", () => {
   it("returns none when unauthenticated", () => {
     expect(
-      resolveDocumentAccess({ userId: null, ownerId: "owner", shareRole: "EDITOR" })
+      resolveDocumentAccess({
+        userId: null,
+        ownerId: "owner",
+        shareRole: "EDITOR",
+      }),
     ).toBe("none");
   });
 
   it("returns owner for document owner", () => {
     expect(
-      resolveDocumentAccess({ userId: "u1", ownerId: "u1", shareRole: null })
+      resolveDocumentAccess({ userId: "u1", ownerId: "u1", shareRole: null }),
     ).toBe("owner");
   });
 
   it("returns editor or viewer from share role", () => {
     expect(
-      resolveDocumentAccess({ userId: "u2", ownerId: "u1", shareRole: "EDITOR" })
+      resolveDocumentAccess({
+        userId: "u2",
+        ownerId: "u1",
+        shareRole: "EDITOR",
+      }),
     ).toBe("editor");
     expect(
-      resolveDocumentAccess({ userId: "u2", ownerId: "u1", shareRole: "VIEWER" })
+      resolveDocumentAccess({
+        userId: "u2",
+        ownerId: "u1",
+        shareRole: "VIEWER",
+      }),
     ).toBe("viewer");
   });
 
   it("returns none without share", () => {
     expect(
-      resolveDocumentAccess({ userId: "u2", ownerId: "u1", shareRole: null })
+      resolveDocumentAccess({ userId: "u2", ownerId: "u1", shareRole: null }),
     ).toBe("none");
   });
 });

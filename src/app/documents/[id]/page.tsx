@@ -39,7 +39,9 @@ export default async function DocumentPage({
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">{doc.title}</p>
               <p className="truncate text-xs text-muted-foreground">
-                {doc.owner.email === user.email ? "You own this document" : `Owner · ${doc.owner.name}`}
+                {doc.owner.email === user.email
+                  ? "You own this document"
+                  : `Owner · ${doc.owner.name}`}
               </p>
             </div>
           </div>
@@ -58,7 +60,12 @@ export default async function DocumentPage({
             />
             <ThemeToggle />
             <form action={logoutAction}>
-              <Button type="submit" variant="ghost" size="icon" aria-label="Sign out">
+              <Button
+                type="submit"
+                variant="ghost"
+                size="icon"
+                aria-label="Sign out"
+              >
                 <LogOut className="h-4 w-4" />
               </Button>
             </form>

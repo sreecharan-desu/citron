@@ -26,16 +26,32 @@ describe.skipIf(!hasDatabase)("document persistence and collaboration", () => {
     const passwordHash = await bcrypt.hash("password123", 4);
     const [owner, editor, viewer, stranger] = await Promise.all([
       prisma.user.create({
-        data: { email: `owner-${suffix}@test.local`, name: "Owner", passwordHash },
+        data: {
+          email: `owner-${suffix}@test.local`,
+          name: "Owner",
+          passwordHash,
+        },
       }),
       prisma.user.create({
-        data: { email: `editor-${suffix}@test.local`, name: "Editor", passwordHash },
+        data: {
+          email: `editor-${suffix}@test.local`,
+          name: "Editor",
+          passwordHash,
+        },
       }),
       prisma.user.create({
-        data: { email: `viewer-${suffix}@test.local`, name: "Viewer", passwordHash },
+        data: {
+          email: `viewer-${suffix}@test.local`,
+          name: "Viewer",
+          passwordHash,
+        },
       }),
       prisma.user.create({
-        data: { email: `stranger-${suffix}@test.local`, name: "Stranger", passwordHash },
+        data: {
+          email: `stranger-${suffix}@test.local`,
+          name: "Stranger",
+          passwordHash,
+        },
       }),
     ]);
 
@@ -69,16 +85,24 @@ describe.skipIf(!hasDatabase)("document persistence and collaboration", () => {
   });
 
   it("lets owners and shared collaborators read, and hides the doc from strangers", async () => {
-    await expect(getDocumentForUser(documentId, ownerId)).resolves.toMatchObject({
+    await expect(
+      getDocumentForUser(documentId, ownerId),
+    ).resolves.toMatchObject({
       accessRole: "owner",
     });
-    await expect(getDocumentForUser(documentId, editorId)).resolves.toMatchObject({
+    await expect(
+      getDocumentForUser(documentId, editorId),
+    ).resolves.toMatchObject({
       accessRole: "editor",
     });
-    await expect(getDocumentForUser(documentId, viewerId)).resolves.toMatchObject({
+    await expect(
+      getDocumentForUser(documentId, viewerId),
+    ).resolves.toMatchObject({
       accessRole: "viewer",
     });
-    await expect(getDocumentForUser(documentId, strangerId)).resolves.toBeNull();
+    await expect(
+      getDocumentForUser(documentId, strangerId),
+    ).resolves.toBeNull();
   });
 
   it("lists owned and shared documents separately", async () => {
@@ -101,7 +125,9 @@ describe.skipIf(!hasDatabase)("document persistence and collaboration", () => {
       expectedUpdatedAt: current!.updatedAt,
       content: {
         type: "doc",
-        content: [{ type: "paragraph", content: [{ type: "text", text: "hello" }] }],
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "hello" }] },
+        ],
       },
     });
 
@@ -117,7 +143,7 @@ describe.skipIf(!hasDatabase)("document persistence and collaboration", () => {
         userId: viewerId,
         expectedUpdatedAt: saved.updatedAt,
         content: { type: "doc", content: [] },
-      })
+      }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
@@ -128,9 +154,14 @@ describe.skipIf(!hasDatabase)("document persistence and collaboration", () => {
         userId: ownerId,
         content: {
           type: "doc",
-          content: [{ type: "paragraph", content: [{ type: "text", text: "no version" }] }],
+          content: [
+            {
+              type: "paragraph",
+              content: [{ type: "text", text: "no version" }],
+            },
+          ],
         },
-      })
+      }),
     ).rejects.toMatchObject({ code: "CONFLICT" });
   });
 
@@ -144,7 +175,12 @@ describe.skipIf(!hasDatabase)("document persistence and collaboration", () => {
       expectedUpdatedAt: current!.updatedAt,
       content: {
         type: "doc",
-        content: [{ type: "paragraph", content: [{ type: "text", text: "owner write" }] }],
+        content: [
+          {
+            type: "paragraph",
+            content: [{ type: "text", text: "owner write" }],
+          },
+        ],
       },
     });
 
@@ -155,9 +191,14 @@ describe.skipIf(!hasDatabase)("document persistence and collaboration", () => {
         expectedUpdatedAt: current!.updatedAt,
         content: {
           type: "doc",
-          content: [{ type: "paragraph", content: [{ type: "text", text: "stale editor write" }] }],
+          content: [
+            {
+              type: "paragraph",
+              content: [{ type: "text", text: "stale editor write" }],
+            },
+          ],
         },
-      })
+      }),
     ).rejects.toBeInstanceOf(DocumentWriteError);
 
     const latest = await getDocumentSnapshot(documentId, ownerId);
@@ -166,21 +207,33 @@ describe.skipIf(!hasDatabase)("document persistence and collaboration", () => {
   });
 
   it("blocks share management for editors", async () => {
-    await expect(assertDocumentAccess(documentId, editorId, "share")).rejects.toThrow("FORBIDDEN");
-    await expect(assertDocumentAccess(documentId, ownerId, "share")).resolves.toMatchObject({
+    await expect(
+      assertDocumentAccess(documentId, editorId, "share"),
+    ).rejects.toThrow("FORBIDDEN");
+    await expect(
+      assertDocumentAccess(documentId, ownerId, "share"),
+    ).resolves.toMatchObject({
       id: documentId,
     });
   });
 
   it("lets owners and editors rename without a content save version", async () => {
-    await expect(assertDocumentAccess(documentId, ownerId, "rename")).resolves.toMatchObject({
+    await expect(
+      assertDocumentAccess(documentId, ownerId, "rename"),
+    ).resolves.toMatchObject({
       id: documentId,
     });
-    await expect(assertDocumentAccess(documentId, editorId, "rename")).resolves.toMatchObject({
+    await expect(
+      assertDocumentAccess(documentId, editorId, "rename"),
+    ).resolves.toMatchObject({
       id: documentId,
     });
-    await expect(assertDocumentAccess(documentId, viewerId, "rename")).rejects.toThrow("FORBIDDEN");
-    await expect(assertDocumentAccess(documentId, strangerId, "rename")).rejects.toThrow("NOT_FOUND");
+    await expect(
+      assertDocumentAccess(documentId, viewerId, "rename"),
+    ).rejects.toThrow("FORBIDDEN");
+    await expect(
+      assertDocumentAccess(documentId, strangerId, "rename"),
+    ).rejects.toThrow("NOT_FOUND");
 
     await prisma.document.update({
       where: { id: documentId },

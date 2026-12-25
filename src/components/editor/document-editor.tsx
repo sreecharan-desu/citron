@@ -46,7 +46,9 @@ export function DocumentEditor({
   const lastSaved = useRef<string>(JSON.stringify(initialContent));
   const titleRef = useRef(initialTitle);
   const updatedAtRef = useRef(initialUpdatedAt);
-  const pendingPayload = useRef<{ content: JSONContent; title: string } | null>(null);
+  const pendingPayload = useRef<{ content: JSONContent; title: string } | null>(
+    null,
+  );
   const dirtyRef = useRef(false);
   const savingRef = useRef(false);
 
@@ -61,64 +63,67 @@ export function DocumentEditor({
     setSaveStatus("saved");
   }, []);
 
-  const persist = useCallback(async (flush = false) => {
-    if (readOnly || !pendingPayload.current || savingRef.current) return;
-    const payload = pendingPayload.current;
-    pendingPayload.current = null;
-    savingRef.current = true;
-    setSaveStatus("saving");
+  const persist = useCallback(
+    async (flush = false) => {
+      if (readOnly || !pendingPayload.current || savingRef.current) return;
+      const payload = pendingPayload.current;
+      pendingPayload.current = null;
+      savingRef.current = true;
+      setSaveStatus("saving");
 
-    try {
-      const requestBody = JSON.stringify({
-        content: payload.content,
-        title: payload.title,
-        expectedUpdatedAt: updatedAtRef.current,
-      });
-      const res = await fetch(`/api/documents/${documentId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: requestBody,
-        // keepalive lets a flush on page close finish; browsers cap it at 64 KB.
-        keepalive: flush && requestBody.length < 60_000,
-      });
+      try {
+        const requestBody = JSON.stringify({
+          content: payload.content,
+          title: payload.title,
+          expectedUpdatedAt: updatedAtRef.current,
+        });
+        const res = await fetch(`/api/documents/${documentId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: requestBody,
+          // keepalive lets a flush on page close finish; browsers cap it at 64 KB.
+          keepalive: flush && requestBody.length < 60_000,
+        });
 
-      if (res.status === 409) {
-        const body = (await res.json()) as { document?: Snapshot };
+        if (res.status === 409) {
+          const body = (await res.json()) as { document?: Snapshot };
+          // Keep anything typed while this request was in flight.
+          pendingPayload.current = pendingPayload.current ?? payload;
+          dirtyRef.current = true;
+          if (body.document) setRemoteSnapshot(body.document);
+          setSaveStatus("conflict");
+          return;
+        }
+
+        if (!res.ok) {
+          throw new Error(await res.text());
+        }
+
+        const body = (await res.json()) as {
+          document?: { title: string; updatedAt: string };
+        };
+        lastSaved.current = JSON.stringify(payload.content);
+        if (body.document?.updatedAt) {
+          updatedAtRef.current = body.document.updatedAt;
+        }
+        dirtyRef.current = Boolean(pendingPayload.current);
+        setSaveStatus(pendingPayload.current ? "idle" : "saved");
+        if (pendingPayload.current) {
+          saveTimer.current = setTimeout(() => {
+            void persist();
+          }, 1000);
+        }
+      } catch {
         // Keep anything typed while this request was in flight.
         pendingPayload.current = pendingPayload.current ?? payload;
         dirtyRef.current = true;
-        if (body.document) setRemoteSnapshot(body.document);
-        setSaveStatus("conflict");
-        return;
+        setSaveStatus("error");
+      } finally {
+        savingRef.current = false;
       }
-
-      if (!res.ok) {
-        throw new Error(await res.text());
-      }
-
-      const body = (await res.json()) as {
-        document?: { title: string; updatedAt: string };
-      };
-      lastSaved.current = JSON.stringify(payload.content);
-      if (body.document?.updatedAt) {
-        updatedAtRef.current = body.document.updatedAt;
-      }
-      dirtyRef.current = Boolean(pendingPayload.current);
-      setSaveStatus(pendingPayload.current ? "idle" : "saved");
-      if (pendingPayload.current) {
-        saveTimer.current = setTimeout(() => {
-          void persist();
-        }, 1000);
-      }
-    } catch {
-      // Keep anything typed while this request was in flight.
-      pendingPayload.current = pendingPayload.current ?? payload;
-      dirtyRef.current = true;
-      setSaveStatus("error");
-    } finally {
-      savingRef.current = false;
-    }
-  }, [documentId, readOnly]);
+    },
+    [documentId, readOnly],
+  );
 
   const scheduleSave = useCallback(
     (content: JSONContent, nextTitle: string) => {
@@ -130,7 +135,7 @@ export function DocumentEditor({
         void persist();
       }, 1000);
     },
-    [persist, readOnly]
+    [persist, readOnly],
   );
 
   const editor = useEditor({
@@ -152,7 +157,7 @@ export function DocumentEditor({
       attributes: {
         class: cn(
           "max-w-none min-h-[60vh] focus:outline-none text-[15px] leading-relaxed",
-          readOnly && ""
+          readOnly && "",
         ),
       },
     },
@@ -192,13 +197,18 @@ export function DocumentEditor({
     const pull = async () => {
       if (document.visibilityState !== "visible") return;
       try {
-        const res = await fetch(`/api/documents/${documentId}`, { cache: "no-store" });
+        const res = await fetch(`/api/documents/${documentId}`, {
+          cache: "no-store",
+        });
         if (!res.ok || cancelled) return;
         const body = (await res.json()) as { document?: Snapshot };
         const snapshot = body.document;
         if (!snapshot || snapshot.updatedAt === updatedAtRef.current) return;
 
-        const localBusy = dirtyRef.current || savingRef.current || Boolean(pendingPayload.current);
+        const localBusy =
+          dirtyRef.current ||
+          savingRef.current ||
+          Boolean(pendingPayload.current);
         if (!readOnly && localBusy) {
           setRemoteSnapshot(snapshot);
           setSaveStatus("conflict");
@@ -265,7 +275,7 @@ export function DocumentEditor({
           aria-label="Document title"
           className={cn(
             "w-full bg-transparent text-2xl font-semibold tracking-tight outline-none placeholder:text-muted-foreground",
-            readOnly && "cursor-default"
+            readOnly && "cursor-default",
           )}
           placeholder="Untitled document"
         />
@@ -279,8 +289,8 @@ export function DocumentEditor({
 
       {saveStatus === "conflict" ? (
         <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
-          This document changed in another session. Reload to pick up the latest version before
-          saving again.
+          This document changed in another session. Reload to pick up the latest
+          version before saving again.
         </div>
       ) : null}
 
@@ -289,7 +299,7 @@ export function DocumentEditor({
       <div
         className={cn(
           "rounded-xl border border-border/70 bg-paper px-6 py-8 shadow-paper transition-shadow sm:px-10 sm:py-10",
-          readOnly && "opacity-95"
+          readOnly && "opacity-95",
         )}
       >
         <EditorContent editor={editor} />
@@ -310,7 +320,11 @@ function SaveIndicator({
   readOnly?: boolean;
 }) {
   if (readOnly) {
-    return <span className="whitespace-nowrap text-xs text-muted-foreground">View only</span>;
+    return (
+      <span className="whitespace-nowrap text-xs text-muted-foreground">
+        View only
+      </span>
+    );
   }
 
   switch (status) {
@@ -325,7 +339,13 @@ function SaveIndicator({
       return (
         <div className="flex items-center gap-2 text-xs text-destructive">
           Couldn&apos;t save
-          <Button type="button" variant="outline" size="sm" className="h-7 px-2" onClick={onRetry}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-7 px-2"
+            onClick={onRetry}
+          >
             <RefreshCw className="h-3 w-3" />
             Retry
           </Button>
@@ -333,14 +353,22 @@ function SaveIndicator({
       );
     case "conflict":
       return (
-        <Button type="button" variant="outline" size="sm" className="h-7 px-2" onClick={onReload}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-7 px-2"
+          onClick={onReload}
+        >
           Reload latest
         </Button>
       );
     case "saved":
       return <span className="text-xs text-muted-foreground">Saved</span>;
     case "idle":
-      return <span className="text-xs text-muted-foreground">Unsaved changes</span>;
+      return (
+        <span className="text-xs text-muted-foreground">Unsaved changes</span>
+      );
     default: {
       const exhaustive: never = status;
       return exhaustive;

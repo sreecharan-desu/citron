@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { markdownToTipTapJson } from "@/lib/markdown-import";
-import { MAX_TIPTAP_DEPTH, validateTipTapDocument } from "@/lib/tiptap-document";
+import {
+  MAX_TIPTAP_DEPTH,
+  validateTipTapDocument,
+} from "@/lib/tiptap-document";
 
 describe("validateTipTapDocument", () => {
   it("accepts a normal TipTap document", () => {
@@ -19,13 +22,21 @@ describe("validateTipTapDocument", () => {
               {
                 type: "listItem",
                 content: [
-                  { type: "paragraph", content: [{ type: "text", text: "one" }] },
+                  {
+                    type: "paragraph",
+                    content: [{ type: "text", text: "one" }],
+                  },
                   {
                     type: "bulletList",
                     content: [
                       {
                         type: "listItem",
-                        content: [{ type: "paragraph", content: [{ type: "text", text: "nested" }] }],
+                        content: [
+                          {
+                            type: "paragraph",
+                            content: [{ type: "text", text: "nested" }],
+                          },
+                        ],
                       },
                     ],
                   },
@@ -34,7 +45,7 @@ describe("validateTipTapDocument", () => {
             ],
           },
         ],
-      }).ok
+      }).ok,
     ).toBe(true);
   });
 

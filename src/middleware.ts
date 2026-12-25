@@ -10,7 +10,9 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const isPublic = publicPaths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const isPublic = publicPaths.some(
+    (p) => pathname === p || pathname.startsWith(`${p}/`),
+  );
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const session = token ? await verifySessionToken(token) : null;
   const isAuthenticated = Boolean(session);

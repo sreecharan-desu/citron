@@ -12,7 +12,14 @@ const BLOCK_NODES = new Set([
 ]);
 
 const INLINE_NODES = new Set(["text", "hardBreak"]);
-const MARK_TYPES = new Set(["bold", "italic", "strike", "code", "underline", "link"]);
+const MARK_TYPES = new Set([
+  "bold",
+  "italic",
+  "strike",
+  "code",
+  "underline",
+  "link",
+]);
 
 const CHILD_KIND: Record<string, "block" | "inline" | "listItem" | "none"> = {
   doc: "block",
@@ -28,7 +35,9 @@ const CHILD_KIND: Record<string, "block" | "inline" | "listItem" | "none"> = {
   text: "none",
 };
 
-export type TipTapValidationResult = { ok: true } | { ok: false; error: string };
+export type TipTapValidationResult =
+  | { ok: true }
+  | { ok: false; error: string };
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -59,7 +68,8 @@ function validateMarks(marks: unknown): string | null {
       return "Mark attrs must be an object";
     }
     if (mark.type === "link") {
-      const href = mark.attrs && isPlainObject(mark.attrs) ? mark.attrs.href : undefined;
+      const href =
+        mark.attrs && isPlainObject(mark.attrs) ? mark.attrs.href : undefined;
       if (typeof href !== "string" || href.length === 0) {
         return "Link marks require an href";
       }
@@ -82,7 +92,8 @@ function validateNodeShape(node: Record<string, unknown>): string | null {
   }
 
   if (node.type === "heading") {
-    const level = node.attrs && isPlainObject(node.attrs) ? node.attrs.level : undefined;
+    const level =
+      node.attrs && isPlainObject(node.attrs) ? node.attrs.level : undefined;
     if (level !== 1 && level !== 2 && level !== 3) {
       return "Heading level must be 1, 2, or 3";
     }
@@ -129,9 +140,11 @@ export function validateTipTapDocument(value: unknown): TipTapValidationResult {
     return { ok: false, error: "Document content must be a TipTap document" };
   }
 
-  const stack: Array<{ node: unknown; depth: number; parentType: string | null }> = [
-    { node: value, depth: 1, parentType: null },
-  ];
+  const stack: Array<{
+    node: unknown;
+    depth: number;
+    parentType: string | null;
+  }> = [{ node: value, depth: 1, parentType: null }];
   let nodes = 0;
 
   while (stack.length) {
@@ -152,7 +165,10 @@ export function validateTipTapDocument(value: unknown): TipTapValidationResult {
 
     const type = current.node.type as string;
     if (current.parentType && !allowedChild(current.parentType, type)) {
-      return { ok: false, error: `Node type ${type} is not allowed inside ${current.parentType}` };
+      return {
+        ok: false,
+        error: `Node type ${type} is not allowed inside ${current.parentType}`,
+      };
     }
 
     const content = current.node.content;
@@ -170,7 +186,9 @@ export function validateTipTapDocument(value: unknown): TipTapValidationResult {
   return { ok: true };
 }
 
-export function isTipTapDocument(value: unknown): value is Record<string, unknown> {
+export function isTipTapDocument(
+  value: unknown,
+): value is Record<string, unknown> {
   return validateTipTapDocument(value).ok;
 }
 
