@@ -59,7 +59,9 @@ export function DashboardView({ user, owned, shared }: Props) {
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div>
             <p className="text-sm font-semibold tracking-tight">Collab Docs</p>
-            <p className="text-xs text-muted-foreground">Signed in as {user.name}</p>
+            <p className="text-xs text-muted-foreground">
+              Signed in as {user.name}
+            </p>
           </div>
           <div className="flex items-center gap-1">
             <ThemeToggle />
@@ -76,7 +78,9 @@ export function DashboardView({ user, owned, shared }: Props) {
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Your workspace</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Your workspace
+            </h1>
             <p className="mt-1 text-sm text-muted-foreground">
               Create, upload, and share documents with your team.
             </p>
@@ -102,7 +106,12 @@ export function DashboardView({ user, owned, shared }: Props) {
               <FileUp className="h-4 w-4" />
               Upload .txt / .md
             </Button>
-            <Button type="button" disabled={pending} className="gap-2" onClick={createDoc}>
+            <Button
+              type="button"
+              disabled={pending}
+              className="gap-2"
+              onClick={createDoc}
+            >
               <Plus className="h-4 w-4" />
               New document
             </Button>
@@ -174,7 +183,9 @@ function DocumentList({
       <Card className="border-dashed bg-background/50">
         <CardContent className="flex flex-col items-center justify-center gap-2 py-12 text-center">
           <FilePlus2 className="h-8 w-8 text-muted-foreground/60" />
-          <p className="max-w-sm text-sm text-muted-foreground">{emptyMessage}</p>
+          <p className="max-w-sm text-sm text-muted-foreground">
+            {emptyMessage}
+          </p>
         </CardContent>
       </Card>
     );
@@ -197,7 +208,9 @@ function DocumentList({
                   ) : null}
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {showOwnerBadge ? "Updated" : `Shared by ${doc.owner.name} · Updated`}{" "}
+                  {showOwnerBadge
+                    ? "Updated"
+                    : `Shared by ${doc.owner.name} · Updated`}{" "}
                   {formatRelativeTime(new Date(doc.updatedAt))}
                 </p>
               </Link>

@@ -17,9 +17,14 @@ test("collab docs walkthrough", async ({ page, context }) => {
   await page.getByLabel("Email").fill("alice@demo.com");
   await page.getByLabel("Password").fill("demo1234");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Your workspace" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Your workspace" }),
+  ).toBeVisible();
 
-  await page.screenshot({ path: path.join(screenshotsDir, "01-dashboard-alice.png"), fullPage: true });
+  await page.screenshot({
+    path: path.join(screenshotsDir, "01-dashboard-alice.png"),
+    fullPage: true,
+  });
 
   await page.getByRole("button", { name: "New document" }).click();
   await page.waitForURL(/\/documents\//);
@@ -39,22 +44,33 @@ test("collab docs walkthrough", async ({ page, context }) => {
   await editor.click();
   await page.keyboard.press("Control+a");
   await page.getByRole("button", { name: "Heading 1" }).click();
-  await page.screenshot({ path: path.join(screenshotsDir, "02-editor-formatted.png"), fullPage: true });
+  await page.screenshot({
+    path: path.join(screenshotsDir, "02-editor-formatted.png"),
+    fullPage: true,
+  });
 
   await page.goto("/");
   const fileInput = page.locator('input[type="file"]');
-  await fileInput.setInputFiles(path.join(process.cwd(), "tests/fixtures/sample-upload.md"));
+  await fileInput.setInputFiles(
+    path.join(process.cwd(), "tests/fixtures/sample-upload.md"),
+  );
   await page.waitForURL(/\/documents\//);
   await expect(editor).toContainText("Sample upload");
 
-  await page.screenshot({ path: path.join(screenshotsDir, "03-upload-import.png"), fullPage: true });
+  await page.screenshot({
+    path: path.join(screenshotsDir, "03-upload-import.png"),
+    fullPage: true,
+  });
 
   await page.getByRole("button", { name: "Share" }).click();
   await page.getByLabel("Email").fill("bob@demo.com");
   await page.getByRole("button", { name: "Add" }).click();
   await expect(page.getByText("bob@demo.com")).toBeVisible();
 
-  await page.screenshot({ path: path.join(screenshotsDir, "04-share-dialog.png"), fullPage: true });
+  await page.screenshot({
+    path: path.join(screenshotsDir, "04-share-dialog.png"),
+    fullPage: true,
+  });
 
   await page.goto("/");
   await page.getByRole("button", { name: "Sign out" }).click();
@@ -64,12 +80,20 @@ test("collab docs walkthrough", async ({ page, context }) => {
   await page.getByLabel("Password").fill("demo1234");
   await page.getByRole("button", { name: "Sign in" }).click();
 
-  await expect(page.getByRole("heading", { name: "Shared with me" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Shared with me" }),
+  ).toBeVisible();
   await page.getByText("Welcome to Collab Docs").click();
   await expect(page.getByText("View only")).toBeVisible();
-  await expect(page.locator(".ProseMirror")).toHaveAttribute("contenteditable", "false");
+  await expect(page.locator(".ProseMirror")).toHaveAttribute(
+    "contenteditable",
+    "false",
+  );
 
-  await page.screenshot({ path: path.join(screenshotsDir, "05-bob-viewer-readonly.png"), fullPage: true });
+  await page.screenshot({
+    path: path.join(screenshotsDir, "05-bob-viewer-readonly.png"),
+    fullPage: true,
+  });
 
   const video = page.video();
   await page.close();

@@ -39,7 +39,10 @@ function ToolButton({
       type="button"
       variant={active ? "secondary" : "ghost"}
       size="icon"
-      className={cn("h-8 w-8 shrink-0", active && "bg-accent text-accent-foreground")}
+      className={cn(
+        "h-8 w-8 shrink-0",
+        active && "bg-accent text-accent-foreground",
+      )}
       disabled={disabled}
       aria-label={label}
       title={label}
@@ -80,7 +83,9 @@ export function EditorToolbar({ editor, disabled }: Props) {
         label="Underline (Ctrl+U)"
         active={editor.isActive("underline")}
         disabled={disabled}
-        onClick={() => run(() => editor.chain().focus().toggleUnderline().run())}
+        onClick={() =>
+          run(() => editor.chain().focus().toggleUnderline().run())
+        }
       >
         <Underline />
       </ToolButton>
@@ -91,7 +96,9 @@ export function EditorToolbar({ editor, disabled }: Props) {
         label="Heading 1"
         active={editor.isActive("heading", { level: 1 })}
         disabled={disabled}
-        onClick={() => run(() => editor.chain().focus().toggleHeading({ level: 1 }).run())}
+        onClick={() =>
+          run(() => editor.chain().focus().toggleHeading({ level: 1 }).run())
+        }
       >
         <Heading1 />
       </ToolButton>
@@ -99,7 +106,9 @@ export function EditorToolbar({ editor, disabled }: Props) {
         label="Heading 2"
         active={editor.isActive("heading", { level: 2 })}
         disabled={disabled}
-        onClick={() => run(() => editor.chain().focus().toggleHeading({ level: 2 }).run())}
+        onClick={() =>
+          run(() => editor.chain().focus().toggleHeading({ level: 2 }).run())
+        }
       >
         <Heading2 />
       </ToolButton>
@@ -107,7 +116,9 @@ export function EditorToolbar({ editor, disabled }: Props) {
         label="Heading 3"
         active={editor.isActive("heading", { level: 3 })}
         disabled={disabled}
-        onClick={() => run(() => editor.chain().focus().toggleHeading({ level: 3 }).run())}
+        onClick={() =>
+          run(() => editor.chain().focus().toggleHeading({ level: 3 }).run())
+        }
       >
         <Heading3 />
       </ToolButton>
@@ -118,7 +129,9 @@ export function EditorToolbar({ editor, disabled }: Props) {
         label="Bullet list"
         active={editor.isActive("bulletList")}
         disabled={disabled}
-        onClick={() => run(() => editor.chain().focus().toggleBulletList().run())}
+        onClick={() =>
+          run(() => editor.chain().focus().toggleBulletList().run())
+        }
       >
         <List />
       </ToolButton>
@@ -126,7 +139,9 @@ export function EditorToolbar({ editor, disabled }: Props) {
         label="Numbered list"
         active={editor.isActive("orderedList")}
         disabled={disabled}
-        onClick={() => run(() => editor.chain().focus().toggleOrderedList().run())}
+        onClick={() =>
+          run(() => editor.chain().focus().toggleOrderedList().run())
+        }
       >
         <ListOrdered />
       </ToolButton>

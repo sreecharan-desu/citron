@@ -1,12 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { loginSchema, registerSchema, saveDocumentSchema, shareSchema } from "@/lib/validations";
+import {
+  loginSchema,
+  registerSchema,
+  saveDocumentSchema,
+  shareSchema,
+} from "@/lib/validations";
 
 describe("auth schemas", () => {
   it("requires a valid login email", () => {
-    expect(loginSchema.safeParse({ email: "not-an-email", password: "x" }).success).toBe(false);
-    expect(loginSchema.safeParse({ email: "alice@demo.com", password: "demo1234" }).success).toBe(
-      true
-    );
+    expect(
+      loginSchema.safeParse({ email: "not-an-email", password: "x" }).success,
+    ).toBe(false);
+    expect(
+      loginSchema.safeParse({ email: "alice@demo.com", password: "demo1234" })
+        .success,
+    ).toBe(true);
   });
 
   it("requires a stronger register password", () => {
@@ -15,15 +23,19 @@ describe("auth schemas", () => {
         name: "Alice",
         email: "alice@demo.com",
         password: "short",
-      }).success
+      }).success,
     ).toBe(false);
   });
 });
 
 describe("shareSchema", () => {
   it("accepts viewer and editor roles only", () => {
-    expect(shareSchema.safeParse({ email: "bob@demo.com", role: "VIEWER" }).success).toBe(true);
-    expect(shareSchema.safeParse({ email: "bob@demo.com", role: "OWNER" }).success).toBe(false);
+    expect(
+      shareSchema.safeParse({ email: "bob@demo.com", role: "VIEWER" }).success,
+    ).toBe(true);
+    expect(
+      shareSchema.safeParse({ email: "bob@demo.com", role: "OWNER" }).success,
+    ).toBe(false);
   });
 });
 
@@ -33,7 +45,7 @@ describe("saveDocumentSchema", () => {
       saveDocumentSchema.safeParse({
         documentId: "doc_1",
         content: { type: "paragraph" },
-      }).success
+      }).success,
     ).toBe(false);
 
     expect(
@@ -41,7 +53,7 @@ describe("saveDocumentSchema", () => {
         documentId: "doc_1",
         content: { type: "doc", content: [] },
         expectedUpdatedAt: "2026-01-01T00:00:00.000Z",
-      }).success
+      }).success,
     ).toBe(true);
   });
 
@@ -50,7 +62,7 @@ describe("saveDocumentSchema", () => {
       saveDocumentSchema.safeParse({
         documentId: "doc_1",
         content: { type: "doc", content: [{ type: "unknownWidget" }] },
-      }).success
+      }).success,
     ).toBe(false);
 
     let nested: Record<string, unknown> = { type: "paragraph" };
@@ -61,7 +73,7 @@ describe("saveDocumentSchema", () => {
       saveDocumentSchema.safeParse({
         documentId: "doc_1",
         content: { type: "doc", content: [nested] },
-      }).success
+      }).success,
     ).toBe(false);
   });
 });
@@ -78,15 +90,27 @@ describe("validation hardening", () => {
 
   it("rejects a whitespace-only title and trims valid ones", () => {
     expect(
-      saveDocumentSchema.safeParse({ documentId: "d", content: { type: "doc" }, title: "   " }).success
+      saveDocumentSchema.safeParse({
+        documentId: "d",
+        content: { type: "doc" },
+        title: "   ",
+      }).success,
     ).toBe(false);
-    const ok = saveDocumentSchema.parse({ documentId: "d", content: { type: "doc" }, title: " Hi " });
+    const ok = saveDocumentSchema.parse({
+      documentId: "d",
+      content: { type: "doc" },
+      title: " Hi ",
+    });
     expect(ok.title).toBe("Hi");
   });
 
   it("rejects passwords longer than bcrypt's 72 bytes", () => {
     const base = { name: "Ada", email: "a@b.co" };
-    expect(registerSchema.safeParse({ ...base, password: "a".repeat(73) }).success).toBe(false);
-    expect(registerSchema.safeParse({ ...base, password: "a".repeat(72) }).success).toBe(true);
+    expect(
+      registerSchema.safeParse({ ...base, password: "a".repeat(73) }).success,
+    ).toBe(false);
+    expect(
+      registerSchema.safeParse({ ...base, password: "a".repeat(72) }).success,
+    ).toBe(true);
   });
 });

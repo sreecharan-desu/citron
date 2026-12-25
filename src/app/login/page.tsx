@@ -14,7 +14,9 @@ export default async function LoginPage({
         <ThemeToggle />
       </div>
       <div className="flex flex-1 items-center justify-center px-4 pb-16">
-        <LoginForm nextPath={params.next ? safeInternalPath(params.next) : undefined} />
+        <LoginForm
+          nextPath={params.next ? safeInternalPath(params.next) : undefined}
+        />
       </div>
     </div>
   );

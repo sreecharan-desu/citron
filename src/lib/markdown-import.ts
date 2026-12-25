@@ -20,7 +20,7 @@ function paragraph(content: TipTapNode[]): TipTapNode {
 
 function applyInlineMarks(
   children: TipTapNode[],
-  marks: TipTapNode["marks"]
+  marks: TipTapNode["marks"],
 ): TipTapNode[] {
   if (!marks?.length) return children;
   return children.map((child) => {
@@ -38,24 +38,38 @@ function inlineFromTokens(tokens: Token[]): TipTapNode[] {
         nodes.push(textNode(token.text));
         break;
       case "strong":
-        nodes.push(...applyInlineMarks(inlineFromTokens(token.tokens ?? []), [{ type: "bold" }]));
+        nodes.push(
+          ...applyInlineMarks(inlineFromTokens(token.tokens ?? []), [
+            { type: "bold" },
+          ]),
+        );
         break;
       case "em":
-        nodes.push(...applyInlineMarks(inlineFromTokens(token.tokens ?? []), [{ type: "italic" }]));
+        nodes.push(
+          ...applyInlineMarks(inlineFromTokens(token.tokens ?? []), [
+            { type: "italic" },
+          ]),
+        );
         break;
       case "del":
         nodes.push(
-          ...applyInlineMarks(inlineFromTokens(token.tokens ?? []), [{ type: "strike" }])
+          ...applyInlineMarks(inlineFromTokens(token.tokens ?? []), [
+            { type: "strike" },
+          ]),
         );
         break;
       case "codespan":
         nodes.push(textNode(token.text, [{ type: "code" }]));
         break;
       case "link": {
-        const fallback: Token[] = [{ type: "text", text: token.text, raw: token.text }];
+        const fallback: Token[] = [
+          { type: "text", text: token.text, raw: token.text },
+        ];
         const linkContent = inlineFromTokens(token.tokens ?? fallback);
         nodes.push(
-          ...applyInlineMarks(linkContent, [{ type: "link", attrs: { href: token.href } }])
+          ...applyInlineMarks(linkContent, [
+            { type: "link", attrs: { href: token.href } },
+          ]),
         );
         break;
       }
@@ -77,7 +91,7 @@ function listItemContent(item: Tokens.ListItem): TipTapNode[] {
   for (const token of item.tokens ?? []) {
     if (token.type === "text") {
       const inline = inlineFromTokens(
-        token.tokens ?? [{ type: "text", text: token.text, raw: token.text }]
+        token.tokens ?? [{ type: "text", text: token.text, raw: token.text }],
       );
       nodes.push(paragraph(inline));
       continue;
@@ -154,7 +168,9 @@ function blockFromToken(token: Token): TipTapNode | TipTapNode[] | null {
   }
 }
 
-export function markdownToTipTapJson(markdown: string): Record<string, unknown> {
+export function markdownToTipTapJson(
+  markdown: string,
+): Record<string, unknown> {
   const trimmed = markdown.trim();
   if (!trimmed) {
     return { type: "doc", content: [paragraph([])] };
@@ -180,7 +196,7 @@ export function markdownToTipTapJson(markdown: string): Record<string, unknown> 
 export function plainTextToTipTapJson(text: string): Record<string, unknown> {
   const lines = text.replace(/\r\n/g, "\n").split("\n");
   const content: TipTapNode[] = lines.map((line) =>
-    paragraph(line ? [textNode(line)] : [])
+    paragraph(line ? [textNode(line)] : []),
   );
   if (!content.length) content.push(paragraph([]));
   return { type: "doc", content };
@@ -188,10 +204,16 @@ export function plainTextToTipTapJson(text: string): Record<string, unknown> {
 
 export const MAX_UPLOAD_BYTES = 1024 * 1024;
 
-export function validateUploadFile(file: { name: string; size: number; type: string }): {
-  ok: true;
-  kind: "markdown" | "text";
-} | { ok: false; error: string } {
+export function validateUploadFile(file: {
+  name: string;
+  size: number;
+  type: string;
+}):
+  | {
+      ok: true;
+      kind: "markdown" | "text";
+    }
+  | { ok: false; error: string } {
   if (file.size > MAX_UPLOAD_BYTES) {
     return { ok: false, error: "File must be 1MB or smaller." };
   }
@@ -201,7 +223,12 @@ export function validateUploadFile(file: { name: string; size: number; type: str
   if (!isMd && !isTxt) {
     return { ok: false, error: "Only .txt and .md files are supported." };
   }
-  const allowedTypes = ["text/plain", "text/markdown", "application/octet-stream", ""];
+  const allowedTypes = [
+    "text/plain",
+    "text/markdown",
+    "application/octet-stream",
+    "",
+  ];
   if (file.type && !allowedTypes.includes(file.type)) {
     return { ok: false, error: "Invalid file type. Upload .txt or .md only." };
   }

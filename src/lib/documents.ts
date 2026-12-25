@@ -40,13 +40,13 @@ async function loadDocument(documentId: string) {
 
 export async function getDocumentForUser(
   documentId: string,
-  userId: string | null
+  userId: string | null,
 ): Promise<DocumentWithAccess | null> {
   const doc = await loadDocument(documentId);
   if (!doc) return null;
 
   const share = userId
-    ? doc.shares.find((s) => s.userId === userId)?.role ?? null
+    ? (doc.shares.find((s) => s.userId === userId)?.role ?? null)
     : null;
 
   const accessRole = resolveDocumentAccess({
@@ -63,7 +63,7 @@ export async function getDocumentForUser(
 export async function assertDocumentAccess(
   documentId: string,
   userId: string,
-  check: "read" | "edit" | "share" | "delete" | "rename"
+  check: "read" | "edit" | "share" | "delete" | "rename",
 ): Promise<DocumentWithAccess> {
   const doc = await getDocumentForUser(documentId, userId);
   if (!doc) {

@@ -5,7 +5,8 @@ import { prisma } from "@/lib/db";
 const requireSessionUser = vi.fn();
 
 vi.mock("@/lib/auth", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/auth")>("@/lib/auth");
+  const actual =
+    await vi.importActual<typeof import("@/lib/auth")>("@/lib/auth");
   return {
     ...actual,
     requireSessionUser: () => requireSessionUser(),
@@ -32,20 +33,37 @@ describe.skipIf(!hasDatabase)("renameDocumentAction", () => {
 
   beforeAll(async () => {
     const passwordHash = await bcrypt.hash("password123", 4);
-    const [createdOwner, createdEditor, createdViewer, createdStranger] = await Promise.all([
-      prisma.user.create({
-        data: { email: `rename-owner-${suffix}@test.local`, name: "Owner", passwordHash },
-      }),
-      prisma.user.create({
-        data: { email: `rename-editor-${suffix}@test.local`, name: "Editor", passwordHash },
-      }),
-      prisma.user.create({
-        data: { email: `rename-viewer-${suffix}@test.local`, name: "Viewer", passwordHash },
-      }),
-      prisma.user.create({
-        data: { email: `rename-stranger-${suffix}@test.local`, name: "Stranger", passwordHash },
-      }),
-    ]);
+    const [createdOwner, createdEditor, createdViewer, createdStranger] =
+      await Promise.all([
+        prisma.user.create({
+          data: {
+            email: `rename-owner-${suffix}@test.local`,
+            name: "Owner",
+            passwordHash,
+          },
+        }),
+        prisma.user.create({
+          data: {
+            email: `rename-editor-${suffix}@test.local`,
+            name: "Editor",
+            passwordHash,
+          },
+        }),
+        prisma.user.create({
+          data: {
+            email: `rename-viewer-${suffix}@test.local`,
+            name: "Viewer",
+            passwordHash,
+          },
+        }),
+        prisma.user.create({
+          data: {
+            email: `rename-stranger-${suffix}@test.local`,
+            name: "Stranger",
+            passwordHash,
+          },
+        }),
+      ]);
     owner = createdOwner;
     editor = createdEditor;
     viewer = createdViewer;
@@ -77,13 +95,19 @@ describe.skipIf(!hasDatabase)("renameDocumentAction", () => {
   it("returns Forbidden for a viewer and leaves the title unchanged", async () => {
     requireSessionUser.mockResolvedValue(viewer);
     const { renameDocumentAction } = await import("@/app/actions/documents");
-    const before = await prisma.document.findUnique({ where: { id: documentId } });
+    const before = await prisma.document.findUnique({
+      where: { id: documentId },
+    });
 
-    await expect(renameDocumentAction(documentId, "Viewer rename")).resolves.toEqual({
+    await expect(
+      renameDocumentAction(documentId, "Viewer rename"),
+    ).resolves.toEqual({
       error: "Forbidden",
     });
 
-    const stored = await prisma.document.findUnique({ where: { id: documentId } });
+    const stored = await prisma.document.findUnique({
+      where: { id: documentId },
+    });
     expect(stored?.title).toBe(before?.title);
   });
 
@@ -91,11 +115,15 @@ describe.skipIf(!hasDatabase)("renameDocumentAction", () => {
     requireSessionUser.mockResolvedValue(owner);
     const { renameDocumentAction } = await import("@/app/actions/documents");
 
-    await expect(renameDocumentAction(documentId, "Renamed by owner")).resolves.toEqual({
+    await expect(
+      renameDocumentAction(documentId, "Renamed by owner"),
+    ).resolves.toEqual({
       ok: true,
     });
 
-    const stored = await prisma.document.findUnique({ where: { id: documentId } });
+    const stored = await prisma.document.findUnique({
+      where: { id: documentId },
+    });
     expect(stored?.title).toBe("Renamed by owner");
   });
 
@@ -103,24 +131,34 @@ describe.skipIf(!hasDatabase)("renameDocumentAction", () => {
     requireSessionUser.mockResolvedValue(editor);
     const { renameDocumentAction } = await import("@/app/actions/documents");
 
-    await expect(renameDocumentAction(documentId, "Renamed by editor")).resolves.toEqual({
+    await expect(
+      renameDocumentAction(documentId, "Renamed by editor"),
+    ).resolves.toEqual({
       ok: true,
     });
 
-    const stored = await prisma.document.findUnique({ where: { id: documentId } });
+    const stored = await prisma.document.findUnique({
+      where: { id: documentId },
+    });
     expect(stored?.title).toBe("Renamed by editor");
   });
 
   it("hides the document from a stranger without changing the title", async () => {
     requireSessionUser.mockResolvedValue(stranger);
     const { renameDocumentAction } = await import("@/app/actions/documents");
-    const before = await prisma.document.findUnique({ where: { id: documentId } });
+    const before = await prisma.document.findUnique({
+      where: { id: documentId },
+    });
 
-    await expect(renameDocumentAction(documentId, "Stranger rename")).resolves.toEqual({
+    await expect(
+      renameDocumentAction(documentId, "Stranger rename"),
+    ).resolves.toEqual({
       error: "Document not found",
     });
 
-    const stored = await prisma.document.findUnique({ where: { id: documentId } });
+    const stored = await prisma.document.findUnique({
+      where: { id: documentId },
+    });
     expect(stored?.title).toBe(before?.title);
   });
 });

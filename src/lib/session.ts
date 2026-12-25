@@ -26,7 +26,7 @@ export function requireAuthSecretBytes(): Uint8Array {
 
 export async function signSessionToken(
   user: SessionUser,
-  secret: Uint8Array = requireAuthSecretBytes()
+  secret: Uint8Array = requireAuthSecretBytes(),
 ): Promise<string> {
   return new SignJWT({
     id: user.id,
@@ -41,7 +41,7 @@ export async function signSessionToken(
 
 export async function verifySessionToken(
   token: string,
-  secret: Uint8Array | null = getAuthSecretBytes()
+  secret: Uint8Array | null = getAuthSecretBytes(),
 ): Promise<SessionUser | null> {
   if (!secret) return null;
 
@@ -50,7 +50,11 @@ export async function verifySessionToken(
     const id = payload.id;
     const email = payload.email;
     const name = payload.name;
-    if (typeof id !== "string" || typeof email !== "string" || typeof name !== "string") {
+    if (
+      typeof id !== "string" ||
+      typeof email !== "string" ||
+      typeof name !== "string"
+    ) {
       return null;
     }
     return { id, email, name };

@@ -15,7 +15,10 @@ describe("session tokens", () => {
   });
 
   it("rejects a token signed with a different secret", async () => {
-    const token = await signSessionToken(user, new TextEncoder().encode("another-secret-value-32chars!!"));
+    const token = await signSessionToken(
+      user,
+      new TextEncoder().encode("another-secret-value-32chars!!"),
+    );
     await expect(verifySessionToken(token)).resolves.toBeNull();
   });
 });

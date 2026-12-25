@@ -19,7 +19,7 @@ export type AuthActionState = {
 
 export async function loginAction(
   _prev: AuthActionState,
-  formData: FormData
+  formData: FormData,
 ): Promise<AuthActionState> {
   const parsed = loginSchema.safeParse({
     email: formData.get("email"),
@@ -31,7 +31,10 @@ export async function loginAction(
   }
 
   const user = await getUserByEmail(parsed.data.email.toLowerCase());
-  if (!user || !(await verifyPassword(parsed.data.password, user.passwordHash))) {
+  if (
+    !user ||
+    !(await verifyPassword(parsed.data.password, user.passwordHash))
+  ) {
     return { error: "Invalid email or password" };
   }
 
@@ -46,7 +49,7 @@ export async function loginAction(
 
 export async function registerAction(
   _prev: AuthActionState,
-  formData: FormData
+  formData: FormData,
 ): Promise<AuthActionState> {
   const parsed = registerSchema.safeParse({
     name: formData.get("name"),
@@ -74,7 +77,10 @@ export async function registerAction(
       },
     });
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
       return { error: "An account with this email already exists" };
     }
     throw error;

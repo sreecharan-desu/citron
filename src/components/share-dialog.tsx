@@ -1,7 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { shareDocumentAction, revokeShareAction } from "@/app/actions/documents";
+import {
+  shareDocumentAction,
+  revokeShareAction,
+} from "@/app/actions/documents";
 import {
   Dialog,
   DialogContent,
@@ -69,7 +72,8 @@ export function ShareDialog({ documentId, shares, canManage }: Props) {
         <DialogHeader>
           <DialogTitle>Share document</DialogTitle>
           <DialogDescription>
-            Invite someone by email as a viewer or editor. They need an account on this app.
+            Invite someone by email as a viewer or editor. They need an account
+            on this app.
           </DialogDescription>
         </DialogHeader>
 
@@ -97,7 +101,11 @@ export function ShareDialog({ documentId, shares, canManage }: Props) {
                 <option value="EDITOR">Editor</option>
               </select>
             </div>
-            <Button type="button" disabled={pending || !email} onClick={onShare}>
+            <Button
+              type="button"
+              disabled={pending || !email}
+              onClick={onShare}
+            >
               Add
             </Button>
           </div>
@@ -113,10 +121,17 @@ export function ShareDialog({ documentId, shares, canManage }: Props) {
             ) : (
               <ul className="divide-y divide-border rounded-lg border border-border">
                 {shares.map((share) => (
-                  <li key={share.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                  <li
+                    key={share.id}
+                    className="flex items-center justify-between gap-3 px-3 py-2.5"
+                  >
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">{share.user.name}</p>
-                      <p className="truncate text-xs text-muted-foreground">{share.user.email}</p>
+                      <p className="truncate text-sm font-medium">
+                        {share.user.name}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {share.user.email}
+                      </p>
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge variant="secondary">
