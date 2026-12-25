@@ -2,7 +2,11 @@
 
 Collab Docs is a shared document editor. People sign in, write together, and share a document as a viewer or an editor. This is a college project.
 
-Live: [collab-docs-rosy.vercel.app](https://collab-docs-rosy.vercel.app)
+Production: [https://collab-docs-rosy.vercel.app](https://collab-docs-rosy.vercel.app)
+
+Preview for `cursor/vercel-ready-polish-fde7`: [https://collab-docs-git-cursor-vercel-2ad165-sreecharan-desus-projects.vercel.app](https://collab-docs-git-cursor-vercel-2ad165-sreecharan-desus-projects.vercel.app)
+
+The preview URL is protected by Vercel Authentication. Sign in to Vercel to open it.
 
 ## Run
 
@@ -49,6 +53,8 @@ This is a Next.js app at the repository root. A fresh Vercel import can keep the
 | Node.js | 22.x (`engines` in `package.json`, `.nvmrc`) |
 
 `vercel.json` only pins the Next.js framework. It does not change the root directory or output.
+
+The current production deployment is [https://collab-docs-rosy.vercel.app](https://collab-docs-rosy.vercel.app). It uses the existing hosted Postgres database already configured on the Vercel project.
 
 ### Environment variables
 

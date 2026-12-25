@@ -12,7 +12,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - A missing `DATABASE_URL` no longer has to fail the production build. The app shows a configuration screen until the required environment variables are set.
 
 ### Changed
-- Deploy notes cover Vercel project settings, required environment variables, and Prisma migrations.
+- Deploy notes cover Vercel project settings, required environment variables, Prisma migrations, and the production and preview URLs.
 - Sign-in, dashboard, editor, empty, loading, and error copy is tighter, and unknown or failed pages use product screens instead of the default Next.js views.
 
 ### Added
