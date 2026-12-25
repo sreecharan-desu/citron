@@ -25,9 +25,10 @@ export function RegisterForm() {
   return (
     <Card className="w-full max-w-md border-border/80 shadow-lg">
       <CardHeader>
-        <CardTitle>Create your account</CardTitle>
+        <CardTitle>Create an account</CardTitle>
         <CardDescription>
-          Start writing and sharing documents in seconds.
+          Use your name and email. People can share documents with you once
+          this account exists.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -56,9 +57,14 @@ export function RegisterForm() {
               minLength={8}
               required
             />
+            <p className="text-xs text-muted-foreground">
+              At least 8 characters.
+            </p>
           </div>
           {state.error ? (
-            <p className="text-sm text-destructive">{state.error}</p>
+            <p className="text-sm text-destructive" role="alert">
+              {state.error}
+            </p>
           ) : null}
           <Button type="submit" className="w-full" disabled={pending}>
             {pending ? "Creating account…" : "Create account"}

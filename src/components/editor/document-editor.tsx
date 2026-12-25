@@ -149,7 +149,9 @@ export function DocumentEditor({
       Heading.configure({ levels: [1, 2, 3] }),
       Underline,
       Placeholder.configure({
-        placeholder: readOnly ? "" : "Start writing…",
+        placeholder: readOnly
+          ? "This document is empty."
+          : "Start writing. Changes save automatically.",
       }),
     ],
     content: initialContent,
@@ -257,6 +259,17 @@ export function DocumentEditor({
     applyRemote(remoteSnapshot);
   };
 
+  if (!editor) {
+    return (
+      <div className="mx-auto w-full max-w-3xl space-y-4">
+        <div className="h-8 w-2/3 animate-pulse rounded bg-muted" />
+        <div className="h-10 animate-pulse rounded-xl bg-muted/80" />
+        <div className="min-h-[60vh] animate-pulse rounded-xl border border-border/70 bg-paper" />
+        <p className="text-sm text-muted-foreground">Preparing the editor…</p>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -289,8 +302,8 @@ export function DocumentEditor({
 
       {saveStatus === "conflict" ? (
         <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
-          This document changed in another session. Reload to pick up the latest
-          version before saving again.
+          This document changed in another session. Reload the latest version
+          before you save again.
         </div>
       ) : null}
 
@@ -338,7 +351,7 @@ function SaveIndicator({
     case "error":
       return (
         <div className="flex items-center gap-2 text-xs text-destructive">
-          Couldn&apos;t save
+          Could not save
           <Button
             type="button"
             variant="outline"

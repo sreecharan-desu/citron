@@ -1,4 +1,4 @@
-import { ThemeToggle } from "@/components/theme-toggle";
+import { AuthShell } from "@/components/auth-shell";
 import { LoginForm } from "@/components/auth/login-form";
 import { safeInternalPath } from "@/lib/redirect";
 
@@ -9,15 +9,10 @@ export default async function LoginPage({
 }) {
   const params = await searchParams;
   return (
-    <div className="flex min-h-screen flex-col bg-canvas">
-      <div className="flex justify-end p-4">
-        <ThemeToggle />
-      </div>
-      <div className="flex flex-1 items-center justify-center px-4 pb-16">
-        <LoginForm
-          nextPath={params.next ? safeInternalPath(params.next) : undefined}
-        />
-      </div>
-    </div>
+    <AuthShell>
+      <LoginForm
+        nextPath={params.next ? safeInternalPath(params.next) : undefined}
+      />
+    </AuthShell>
   );
 }
