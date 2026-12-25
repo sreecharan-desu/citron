@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
+import { ConfigSetup } from "@/components/config-setup";
+import { getMissingRuntimeConfig } from "@/lib/env";
 import "./globals.css";
 
 const inter = Inter({
@@ -8,9 +10,15 @@ const inter = Inter({
   variable: "--font-inter",
 });
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
-  title: "Collab Docs",
-  description: "Lightweight collaborative document editor",
+  title: {
+    default: "Collab Docs",
+    template: "%s · Collab Docs",
+  },
+  description:
+    "Write, share, and keep shared documents in sync with owner, editor, and viewer access.",
 };
 
 export default function RootLayout({
@@ -18,6 +26,8 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const missing = getMissingRuntimeConfig();
+
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={`${inter.variable} font-sans antialiased`}>
@@ -27,7 +37,7 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          {children}
+          {missing.length ? <ConfigSetup missing={missing} /> : children}
         </ThemeProvider>
       </body>
     </html>

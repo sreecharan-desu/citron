@@ -1,5 +1,6 @@
 import { SignJWT } from "jose/jwt/sign";
 import { jwtVerify } from "jose/jwt/verify";
+import { getConfiguredAuthSecret } from "@/lib/env";
 
 export const SESSION_COOKIE = "collab_session";
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
@@ -11,7 +12,7 @@ export type SessionUser = {
 };
 
 export function getAuthSecretBytes(): Uint8Array | null {
-  const secret = process.env.AUTH_SECRET;
+  const secret = getConfiguredAuthSecret();
   if (!secret) return null;
   return new TextEncoder().encode(secret);
 }

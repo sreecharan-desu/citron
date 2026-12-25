@@ -8,6 +8,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 - Viewer rename through `renameDocumentAction` now returns a forbidden result instead of throwing, and the document title stays unchanged. Owners and editors can still rename.
+- Clone and advisory links now point at `sreecharan-desu/hack.citron`.
+- A missing `DATABASE_URL` no longer has to fail the production build. The app shows a configuration screen until the required environment variables are set.
+
+### Changed
+- Deploy notes cover Vercel project settings, required environment variables, Prisma migrations, and the production and preview URLs.
+- Sign-in, dashboard, editor, empty, loading, and error copy is tighter, and unknown or failed pages use product screens instead of the default Next.js views.
 
 ### Added
 - Open-source project docs: contributing guide, security policy, code of conduct, and this changelog.
@@ -29,5 +35,5 @@ First public application snapshot.
 - Invalid TipTap JSON, including unknown nodes and documents nested past the depth limit, is rejected with `400`.
 - Autosave no longer drops in-flight edits, and Markdown import keeps nested list items.
 
-[Unreleased]: https://github.com/sreecharan-desu/citron/compare/f9cf374...HEAD
-[0.1.0]: https://github.com/sreecharan-desu/citron/commit/f9cf374
+[Unreleased]: https://github.com/sreecharan-desu/hack.citron/compare/main...HEAD
+[0.1.0]: https://github.com/sreecharan-desu/hack.citron/commit/f9cf374

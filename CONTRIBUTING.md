@@ -13,8 +13,8 @@ Do not open a public issue for a security problem. Follow [SECURITY.md](SECURITY
 Needs Node.js 22 and a local Postgres database. No production secrets are required.
 
 ```bash
-git clone https://github.com/sreecharan-desu/citron.git
-cd citron
+git clone https://github.com/sreecharan-desu/hack.citron.git
+cd hack.citron
 npm install
 cp .env.example .env
 ```
@@ -22,8 +22,9 @@ cp .env.example .env
 Start Postgres (Docker is enough):
 
 ```bash
-docker run --name citron-postgres \
-  -e POSTGRES_PASSWORD=postgres \
+docker run --name collab-docs-postgres \
+  -e POSTGRES_USER=collab \
+  -e POSTGRES_PASSWORD=collab \
   -e POSTGRES_DB=collab_docs \
   -p 5432:5432 \
   -d postgres:16

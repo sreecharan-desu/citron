@@ -83,7 +83,7 @@ test("collab docs walkthrough", async ({ page, context }) => {
   await expect(
     page.getByRole("heading", { name: "Shared with me" }),
   ).toBeVisible();
-  await page.getByText("Welcome to Collab Docs").click();
+  await page.getByText("Team notes").click();
   await expect(page.getByText("View only")).toBeVisible();
   await expect(page.locator(".ProseMirror")).toHaveAttribute(
     "contenteditable",

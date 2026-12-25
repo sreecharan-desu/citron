@@ -6,6 +6,7 @@ import {
   saveDocumentSnapshot,
 } from "@/lib/document-write";
 import { saveDocumentSchema } from "@/lib/validations";
+import { isRuntimeConfigured } from "@/lib/env";
 
 function jsonError(
   message: string,
@@ -19,6 +20,13 @@ export async function GET(
   _request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  if (!isRuntimeConfigured()) {
+    return jsonError(
+      "This deployment is missing DATABASE_URL or AUTH_SECRET.",
+      503,
+    );
+  }
+
   const user = await getSessionUser();
   if (!user) {
     return jsonError("Unauthorized", 401);
@@ -40,6 +48,13 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  if (!isRuntimeConfigured()) {
+    return jsonError(
+      "This deployment is missing DATABASE_URL or AUTH_SECRET.",
+      503,
+    );
+  }
+
   const user = await getSessionUser();
   if (!user) {
     return jsonError("Unauthorized", 401);

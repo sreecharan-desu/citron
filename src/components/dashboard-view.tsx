@@ -15,6 +15,15 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { formatRelativeTime } from "@/lib/utils";
 import { FilePlus2, FileUp, LogOut, Plus, Trash2 } from "lucide-react";
 
+function isNextRedirect(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "digest" in error &&
+    String((error as { digest?: unknown }).digest).startsWith("NEXT_REDIRECT")
+  );
+}
+
 type DocRow = {
   id: string;
   title: string;
@@ -32,11 +41,18 @@ type Props = {
 export function DashboardView({ user, owned, shared }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const createDoc = () => {
+    setActionError(null);
     startTransition(async () => {
-      await createDocumentAction();
+      try {
+        await createDocumentAction();
+      } catch (error) {
+        if (isNextRedirect(error)) throw error;
+        setActionError("The document could not be created. Try again.");
+      }
     });
   };
 
@@ -46,9 +62,14 @@ export function DashboardView({ user, owned, shared }: Props) {
     const formData = new FormData();
     formData.set("file", file);
     startTransition(async () => {
-      const result = await uploadDocumentAction(formData);
-      if (result?.error) {
-        setUploadError(result.error);
+      try {
+        const result = await uploadDocumentAction(formData);
+        if (result?.error) {
+          setUploadError(result.error);
+        }
+      } catch (error) {
+        if (isNextRedirect(error)) throw error;
+        setUploadError("The file could not be imported. Try again.");
       }
     });
   };
@@ -56,19 +77,25 @@ export function DashboardView({ user, owned, shared }: Props) {
   return (
     <div className="min-h-screen bg-canvas">
       <header className="border-b border-border/60 bg-background/80 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <div>
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
+          <div className="min-w-0">
             <p className="text-sm font-semibold tracking-tight">Collab Docs</p>
-            <p className="text-xs text-muted-foreground">
+            <p className="truncate text-xs text-muted-foreground">
               Signed in as {user.name}
             </p>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             <ThemeToggle />
             <form action={logoutAction}>
-              <Button type="submit" variant="ghost" size="sm" className="gap-2">
+              <Button
+                type="submit"
+                variant="ghost"
+                size="sm"
+                className="gap-2 px-2 sm:px-3"
+              >
                 <LogOut className="h-4 w-4" />
-                Sign out
+                <span className="hidden sm:inline">Sign out</span>
+                <span className="sr-only sm:hidden">Sign out</span>
               </Button>
             </form>
           </div>
@@ -82,14 +109,15 @@ export function DashboardView({ user, owned, shared }: Props) {
               Your workspace
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Create, upload, and share documents with your team.
+              Create a document, import Markdown or plain text, and share it
+              with people who already have an account.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <input
               ref={fileInputRef}
               type="file"
-              accept=".txt,.md,text/plain"
+              accept=".txt,.md,.markdown,text/plain,text/markdown"
               className="hidden"
               onChange={(e) => {
                 onUpload(e.target.files?.[0] ?? null);
@@ -104,7 +132,7 @@ export function DashboardView({ user, owned, shared }: Props) {
               onClick={() => fileInputRef.current?.click()}
             >
               <FileUp className="h-4 w-4" />
-              Upload .txt / .md
+              Upload .txt or .md
             </Button>
             <Button
               type="button"
@@ -113,14 +141,17 @@ export function DashboardView({ user, owned, shared }: Props) {
               onClick={createDoc}
             >
               <Plus className="h-4 w-4" />
-              New document
+              {pending ? "Working…" : "New document"}
             </Button>
           </div>
         </div>
 
-        {uploadError ? (
-          <div className="mb-6 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-            {uploadError}
+        {uploadError || actionError ? (
+          <div
+            className="mb-6 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+            role="alert"
+          >
+            {uploadError ?? actionError}
           </div>
         ) : null}
 
@@ -128,13 +159,22 @@ export function DashboardView({ user, owned, shared }: Props) {
           <SectionHeader title="My documents" count={owned.length} />
           <DocumentList
             docs={owned}
-            emptyMessage="No documents yet. Create one or upload a file to get started."
+            emptyTitle="No documents yet"
+            emptyMessage="Create a blank document or upload a .txt or .md file to start writing."
             showOwnerBadge
-            onDelete={(id) =>
+            onDelete={(id) => {
+              setActionError(null);
               startTransition(async () => {
-                await deleteDocumentAction(id);
-              })
-            }
+                try {
+                  await deleteDocumentAction(id);
+                } catch (error) {
+                  if (isNextRedirect(error)) throw error;
+                  setActionError(
+                    "The document could not be deleted. Try again.",
+                  );
+                }
+              });
+            }}
             pending={pending}
           />
         </section>
@@ -143,7 +183,8 @@ export function DashboardView({ user, owned, shared }: Props) {
           <SectionHeader title="Shared with me" count={shared.length} />
           <DocumentList
             docs={shared}
-            emptyMessage="When someone shares a document with you, it will show up here."
+            emptyTitle="Nothing shared yet"
+            emptyMessage="When someone shares a document with this account, it appears here."
             pending={pending}
           />
         </section>
@@ -167,12 +208,14 @@ function SectionHeader({ title, count }: { title: string; count: number }) {
 
 function DocumentList({
   docs,
+  emptyTitle,
   emptyMessage,
   showOwnerBadge,
   onDelete,
   pending,
 }: {
   docs: DocRow[];
+  emptyTitle: string;
   emptyMessage: string;
   showOwnerBadge?: boolean;
   onDelete?: (id: string) => void;
@@ -183,6 +226,7 @@ function DocumentList({
       <Card className="border-dashed bg-background/50">
         <CardContent className="flex flex-col items-center justify-center gap-2 py-12 text-center">
           <FilePlus2 className="h-8 w-8 text-muted-foreground/60" />
+          <p className="text-sm font-medium">{emptyTitle}</p>
           <p className="max-w-sm text-sm text-muted-foreground">
             {emptyMessage}
           </p>
@@ -222,7 +266,15 @@ function DocumentList({
                   className="opacity-100 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100"
                   disabled={pending}
                   aria-label={`Delete ${doc.title}`}
-                  onClick={() => onDelete(doc.id)}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `Delete “${doc.title}”? This cannot be undone.`,
+                      )
+                    ) {
+                      onDelete(doc.id);
+                    }
+                  }}
                 >
                   <Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" />
                 </Button>

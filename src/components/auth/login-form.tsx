@@ -25,8 +25,10 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {
   return (
     <Card className="w-full max-w-md border-border/80 shadow-lg">
       <CardHeader>
-        <CardTitle>Welcome back</CardTitle>
-        <CardDescription>Sign in to your documents workspace.</CardDescription>
+        <CardTitle>Sign in</CardTitle>
+        <CardDescription>
+          Open your documents and continue writing with your team.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <form action={formAction} className="space-y-4">
@@ -54,23 +56,26 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {
             />
           </div>
           {state.error ? (
-            <p className="text-sm text-destructive">{state.error}</p>
+            <p className="text-sm text-destructive" role="alert">
+              {state.error}
+            </p>
           ) : null}
           <Button type="submit" className="w-full" disabled={pending}>
             {pending ? "Signing in…" : "Sign in"}
           </Button>
         </form>
         <p className="mt-4 text-center text-sm text-muted-foreground">
-          New here?{" "}
+          Need an account?{" "}
           <Link
             href="/register"
             className="font-medium text-primary hover:underline"
           >
-            Create an account
+            Create one
           </Link>
         </p>
         <p className="mt-3 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-          Demo: alice@demo.com / demo1234 or bob@demo.com / demo1234
+          Demo accounts: alice@demo.com or bob@demo.com, password demo1234.
+          These exist only after the database has been seeded.
         </p>
       </CardContent>
     </Card>

@@ -2,19 +2,19 @@ import { z } from "zod";
 import { validateTipTapDocument } from "@/lib/tiptap-document";
 
 export const loginSchema = z.object({
-  email: z.string().email("Enter a valid email"),
-  password: z.string().min(1, "Password is required"),
+  email: z.string().email("Enter a valid email address."),
+  password: z.string().min(1, "Enter your password."),
 });
 
 export const registerSchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(80),
-  email: z.string().email("Enter a valid email"),
+  name: z.string().trim().min(1, "Enter your name.").max(80),
+  email: z.string().email("Enter a valid email address."),
   password: z
     .string()
-    .min(8, "Password must be at least 8 characters")
+    .min(8, "Password must be at least 8 characters.")
     .refine(
       (value) => new TextEncoder().encode(value).length <= 72,
-      "Password must be at most 72 bytes",
+      "Password must be at most 72 bytes.",
     ),
 });
 
@@ -23,7 +23,7 @@ export const documentTitleSchema = z.object({
 });
 
 export const shareSchema = z.object({
-  email: z.string().email("Enter a valid email"),
+  email: z.string().email("Enter a valid email address."),
   role: z.enum(["VIEWER", "EDITOR"]),
 });
 

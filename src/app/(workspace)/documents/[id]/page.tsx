@@ -29,7 +29,7 @@ export default async function DocumentPage({
   return (
     <div className="min-h-screen bg-canvas">
       <header className="sticky top-0 z-30 border-b border-border/60 bg-background/85 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <Button asChild variant="ghost" size="icon" className="shrink-0">
               <Link href="/" aria-label="Back to dashboard">
@@ -41,11 +41,11 @@ export default async function DocumentPage({
               <p className="truncate text-xs text-muted-foreground">
                 {doc.owner.email === user.email
                   ? "You own this document"
-                  : `Owner · ${doc.owner.name}`}
+                  : `Owned by ${doc.owner.name}`}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
             <Badge variant={readOnly ? "secondary" : "default"}>
               {doc.accessRole === "owner"
                 ? "Owner"

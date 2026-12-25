@@ -98,7 +98,7 @@ export async function shareDocumentAction(
 
   const targetEmail = parsed.data.email.toLowerCase();
   if (targetEmail === user.email.toLowerCase()) {
-    return { error: "You cannot share a document with yourself" };
+    return { error: "You already own this document." };
   }
 
   const targetUser = await prisma.user.findUnique({
@@ -106,14 +106,15 @@ export async function shareDocumentAction(
   });
   if (!targetUser) {
     return {
-      error: "No user found with that email. They need an account first.",
+      error:
+        "No account uses that email. They need to register before you can share.",
     };
   }
 
   const doc = await prisma.document.findUnique({ where: { id: documentId } });
   if (!doc) return { error: "Document not found" };
   if (doc.ownerId === targetUser.id) {
-    return { error: "This user already owns the document" };
+    return { error: "That person already owns this document." };
   }
 
   await prisma.documentShare.upsert({
@@ -153,7 +154,7 @@ export async function uploadDocumentAction(formData: FormData) {
 
   const file = formData.get("file");
   if (!(file instanceof File)) {
-    return { error: "Choose a .txt or .md file to upload" };
+    return { error: "Choose a .txt or .md file to upload." };
   }
 
   const validation = validateUploadFile({

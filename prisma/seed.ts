@@ -27,14 +27,14 @@ async function main() {
   });
 
   const existing = await prisma.document.findFirst({
-    where: { ownerId: alice.id, title: "Welcome to Collab Docs" },
+    where: { ownerId: alice.id, title: "Team notes" },
   });
 
   const doc =
     existing ??
     (await prisma.document.create({
       data: {
-        title: "Welcome to Collab Docs",
+        title: "Team notes",
         ownerId: alice.id,
         content: {
           type: "doc",
@@ -42,7 +42,7 @@ async function main() {
             {
               type: "heading",
               attrs: { level: 1 },
-              content: [{ type: "text", text: "Welcome to Collab Docs" }],
+              content: [{ type: "text", text: "Team notes" }],
             },
             {
               type: "paragraph",
@@ -57,7 +57,7 @@ async function main() {
               content: [
                 {
                   type: "text",
-                  text: "Try formatting text, uploading a markdown file, or sharing with a teammate.",
+                  text: "Alice can edit and share. Bob can read this copy, but cannot change it.",
                 },
               ],
             },

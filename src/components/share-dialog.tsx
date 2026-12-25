@@ -72,8 +72,8 @@ export function ShareDialog({ documentId, shares, canManage }: Props) {
         <DialogHeader>
           <DialogTitle>Share document</DialogTitle>
           <DialogDescription>
-            Invite someone by email as a viewer or editor. They need an account
-            on this app.
+            Add a person by the email on their Collab Docs account. Viewers can
+            read. Editors can change the title and content.
           </DialogDescription>
         </DialogHeader>
 
@@ -84,7 +84,7 @@ export function ShareDialog({ documentId, shares, canManage }: Props) {
               <Input
                 id="share-email"
                 type="email"
-                placeholder="colleague@company.com"
+                placeholder="name@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -116,7 +116,8 @@ export function ShareDialog({ documentId, shares, canManage }: Props) {
             <p className="text-sm font-medium">People with access</p>
             {shares.length === 0 ? (
               <p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-sm text-muted-foreground">
-                Not shared with anyone yet.
+                Only you have access. Add someone by email to share this
+                document.
               </p>
             ) : (
               <ul className="divide-y divide-border rounded-lg border border-border">
