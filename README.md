@@ -65,6 +65,10 @@ Do not commit real secrets. `.env` is gitignored.
 
 If `DATABASE_URL` or a production `AUTH_SECRET` is missing, the Vercel build still completes. The deployed app then shows a configuration screen instead of crashing.
 
+### Sign-in limits
+
+Failed sign-ins are limited to 10 per email and address, 50 per address, and 50 per email in 15 minutes. Registration is limited to 10 per address per hour. Counters are stored in Postgres (keys hashed), so they apply across serverless instances. The `AuthAttempt` table is created by `prisma migrate deploy`.
+
 ### Database
 
 Provision a hosted Postgres database that Vercel can reach. A database on your laptop is not enough.
