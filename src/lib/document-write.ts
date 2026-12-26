@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import {
   assertDocumentAccess,
   getDocumentForUser,
+  lockWriteAccess,
   type DocumentWithAccess,
 } from "@/lib/documents";
 import type { DocumentAccessRole } from "@/lib/permissions";
@@ -129,12 +130,17 @@ export async function saveDocumentSnapshot(input: {
   // that version, so two overlapping saves cannot both succeed.
   let updated: { id: string; title: string; updatedAt: Date };
   try {
-    updated = await prisma.document.update({
-      where: { id: input.documentId, updatedAt: doc.updatedAt },
-      data,
-      select: { id: true, title: true, updatedAt: true },
+    updated = await prisma.$transaction(async (tx) => {
+      await lockWriteAccess(tx, input.documentId, input.userId);
+      return tx.document.update({
+        where: { id: input.documentId, updatedAt: doc.updatedAt },
+        data,
+        select: { id: true, title: true, updatedAt: true },
+      });
     });
   } catch (error) {
+    const code = accessErrorCode(error);
+    if (code) throw new DocumentWriteError(code);
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2025"

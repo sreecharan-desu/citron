@@ -48,3 +48,12 @@ model DocumentShare {
   @@unique([documentId, userId])
   @@index([userId])
 }
+
+/// One login or registration attempt, kept only long enough to rate limit.
+model AuthAttempt {
+  id        String   @id @default(cuid())
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
+}

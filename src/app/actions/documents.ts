@@ -9,6 +9,7 @@ import {
   assertDocumentAccess,
   getDocumentForUser,
   listDocumentsForUser,
+  lockWriteAccess,
 } from "@/lib/documents";
 import {
   markdownToTipTapJson,
@@ -64,10 +65,23 @@ export async function renameDocumentAction(documentId: string, title: string) {
     return { error: parsed.error.issues[0]?.message };
   }
 
-  await prisma.document.update({
-    where: { id: documentId },
-    data: { title: parsed.data.title },
-  });
+  try {
+    await prisma.$transaction(async (tx) => {
+      await lockWriteAccess(tx, documentId, user.id);
+      await tx.document.update({
+        where: { id: documentId },
+        data: { title: parsed.data.title },
+      });
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === "FORBIDDEN") {
+      return { error: "Forbidden" };
+    }
+    if (error instanceof Error && error.message === "NOT_FOUND") {
+      return { error: "Document not found" };
+    }
+    throw error;
+  }
 
   revalidatePath("/");
   revalidatePath(`/documents/${documentId}`);

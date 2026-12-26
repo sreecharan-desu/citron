@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import type { ShareRole } from "@prisma/client";
+import type { Prisma, ShareRole } from "@prisma/client";
 import {
   canDeleteDocument,
   canEditDocument,
@@ -112,4 +112,28 @@ export async function listDocumentsForUser(userId: string) {
         | "viewer",
     })),
   };
+}
+
+/**
+ * Re-checks write access inside the writing transaction and locks the share
+ * row, so a revoke or downgrade cannot commit between the check and the write.
+ */
+export async function lockWriteAccess(
+  tx: Prisma.TransactionClient,
+  documentId: string,
+  userId: string,
+): Promise<void> {
+  const doc = await tx.document.findUnique({
+    where: { id: documentId },
+    select: { ownerId: true },
+  });
+  if (!doc) throw new Error("NOT_FOUND");
+  if (doc.ownerId === userId) return;
+
+  const [share] = await tx.$queryRaw<{ role: ShareRole }[]>`
+    SELECT "role" FROM "DocumentShare"
+    WHERE "documentId" = ${documentId} AND "userId" = ${userId}
+    FOR SHARE`;
+  if (!share) throw new Error("NOT_FOUND");
+  if (share.role !== "EDITOR") throw new Error("FORBIDDEN");
 }

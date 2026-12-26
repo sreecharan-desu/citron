@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   createSession,
@@ -13,10 +14,28 @@ import { prisma } from "@/lib/db";
 import { loginSchema, registerSchema } from "@/lib/validations";
 import { safeInternalPath } from "@/lib/redirect";
 import { isRuntimeConfigured } from "@/lib/env";
+import {
+  clearAttempts,
+  consumeAttempt,
+  loginLimits,
+  registerLimits,
+} from "@/lib/rate-limit";
 
 export type AuthActionState = {
   error?: string;
 };
+
+const TOO_MANY = "Too many attempts. Wait a while and try again.";
+
+/** Vercel sets these from the connecting address, replacing any sent value. */
+async function clientIp(): Promise<string | null> {
+  const list = await headers();
+  return (
+    list.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    list.get("x-real-ip") ||
+    null
+  );
+}
 
 export async function loginAction(
   _prev: AuthActionState,
@@ -38,8 +57,10 @@ export async function loginAction(
     };
   }
 
+  const limits = loginLimits(parsed.data.email.toLowerCase(), await clientIp());
   let user;
   try {
+    if (!(await consumeAttempt(limits))) return { error: TOO_MANY };
     user = await getUserByEmail(parsed.data.email.toLowerCase());
   } catch {
     return {
@@ -53,6 +74,7 @@ export async function loginAction(
     return { error: "Email or password is incorrect." };
   }
 
+  await clearAttempts(limits).catch(() => {});
   await createSession({
     id: user.id,
     email: user.email,
@@ -86,6 +108,9 @@ export async function registerAction(
   const email = parsed.data.email.toLowerCase();
   let existing;
   try {
+    if (!(await consumeAttempt(registerLimits(await clientIp())))) {
+      return { error: TOO_MANY };
+    }
     existing = await getUserByEmail(email);
   } catch {
     return {
