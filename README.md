@@ -4,10 +4,6 @@ Collab Docs is a shared document editor. People sign in, write together, and sha
 
 Production: [https://collab-docs-rosy.vercel.app](https://collab-docs-rosy.vercel.app)
 
-Preview for `cursor/vercel-ready-polish-fde7`: [https://collab-docs-git-cursor-vercel-2ad165-sreecharan-desus-projects.vercel.app](https://collab-docs-git-cursor-vercel-2ad165-sreecharan-desus-projects.vercel.app)
-
-The preview URL is protected by Vercel Authentication. Sign in to Vercel to open it.
-
 ## Run
 
 Needs Node.js 22 and a local Postgres database. No paid services are required for local development.
